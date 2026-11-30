@@ -429,3 +429,23 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .dvhand{position:absolute;left:0;top:380px;width:1220px;display:flex;justify-content:center;gap:22px}
 .dvhand .ncard{position:relative}
 .status .wpst{font-size:15px;line-height:1.35;font-weight:700}
+/* ---------- 분수 입력판 (분수 바다) ---------- */
+.fpad .fdisp{position:absolute;left:40px;top:64px;width:380px;height:132px;border-radius:20px;background:#F6F3EE;border:3px solid #E7DCCB;box-sizing:border-box}
+.fpad .fdisp.ok{border-color:var(--green);background:var(--greenBg)}
+.fpad .fdisp.no{border-color:var(--red);background:var(--redBg)}
+.fpad .ffrac{position:absolute;left:62px;top:6px;width:120px;height:116px}
+.fpad .fcell{position:absolute;left:0;width:120px;height:52px;border-radius:12px;border:3px solid transparent;background:#fff;font-size:40px;font-weight:800;line-height:44px;text-align:center;font-variant-numeric:tabular-nums;padding:0;cursor:pointer;color:var(--ink)}
+.fpad .fcell.num{top:0;color:#E5484D}
+.fpad .fcell.den{top:64px;color:#3B7BD6}
+.fpad .fcell.on{border-color:#F2B724;box-shadow:0 0 0 3px #FFE9A8}
+.fpad .fcell .ph{color:#C9BBA8;font-size:18px;font-weight:700}
+.fpad .fbar{position:absolute;left:-6px;top:56px;width:132px;height:5px;border-radius:3px;background:var(--ink)}
+.fpad .fsw{position:absolute;left:10px;top:40px;width:44px;height:50px;border-radius:12px;border:none;background:#FFF3DF;font-size:24px;font-weight:800;color:var(--brown);cursor:pointer;box-shadow:0 3px 0 rgba(150,80,20,.2)}
+.fpad .fread{position:absolute;left:196px;top:0;width:170px;height:126px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:30px;font-weight:900;color:var(--brown);line-height:1.2}
+.fpad .fread .ph{color:#C9BBA8;font-size:18px;font-weight:700}
+.fpad .fcell.one{display:none;left:20px;top:20px;width:334px;height:86px;font-size:52px;line-height:80px;text-align:right;padding-right:20px;color:var(--ink)}
+.fpad .fcell.one .ph{float:left;padding-left:8px}
+.fpad.numode .ffrac,.fpad.numode .fsw,.fpad.numode .fread{display:none}
+.fpad.numode .fcell.one{display:block;cursor:default}
+.fpad .fkeys{top:206px;gap:10px}
+.fpad .fkeys button{height:66px}
