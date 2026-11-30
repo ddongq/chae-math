@@ -185,6 +185,7 @@ body:not(.lesson-mode) .lt{display:none}
 .isl .day{position:absolute;left:50%;top:0;transform:translateX(-50%);background:#fff;color:var(--brown);font-size:14px;font-weight:900;border-radius:10px;padding:2px 10px;white-space:nowrap}
 .isl .st{position:absolute;right:6px;top:22px;font-size:30px}
 .isl.locked{filter:grayscale(.8) brightness(.85)}
+.isl.soon{opacity:.55;filter:grayscale(.6);cursor:default}
 .isl.cur .land{animation:islp 1.4s ease-in-out infinite}
 @keyframes islp{50%{box-shadow:0 8px 0 rgba(0,40,80,.25),0 0 0 12px rgba(255,255,255,.45)}}
 .trophies{left:60px;top:574px;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.85);border-radius:20px;padding:6px 16px;font-size:18px;font-weight:800;color:var(--brown)}

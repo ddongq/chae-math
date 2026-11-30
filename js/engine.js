@@ -145,17 +145,18 @@ const SFX = {
 /* ---------- 저장 (이 기기 · 이 브라우저) ---------- */
 /* v2 (2026-11-14): 기록을 바다별로 나눈다 — 수집 설계(수집_기획안.md 7·13장)와 같은 구조
    { ver:2, name, unlockAll, sea:{mul:{isl}, div:{isl}}, mis:{mul:{…}, div:{…}}, times, log, exam:{best,hist,note[{…,sea,addedAt}],cur}, ev:[…최근 800] }
-   지금 보고 있는 바다는 Store.sea ('mul' | 'div'). 섬 번호만 넘기면 지금 바다로 본다. */
-const SEAS = ['mul', 'div'];
+   지금 보고 있는 바다는 Store.sea ('mul' | 'div' | 'frac'). 섬 번호만 넘기면 지금 바다로 본다. */
+const SEAS = ['mul', 'div', 'frac'];
 const MIS_KEYS = {
   mul: ['shift','carry','add','fact','zero','other'],
   div: ['rem','zero','sub','fact','down','other'],   // 나머지≥나누는 수 · 몫 가운데 0 빠뜨림 · 빼기 · 곱셈구구 · 내려쓰기 · 기타
+  frac:['swap','count','unequal','unit','part','other'],   // 분자·분모 바꿈 · 묶음 대신 개수 · 똑같지 않은 나누기 · 단위분수 비교 · 분수만큼 한 묶음만 · 기타
 };
 const zeroMis = sea => Object.fromEntries(MIS_KEYS[sea].map(k=>[k, 0]));
 const Store = {
   key: 'chae_math_v1', d: null, sea: 'mul',
   blank(){ return {ver:2, name: localStorage.getItem('chae_name') || '채원', unlockAll:false,
-    sea:{mul:{isl:{}}, div:{isl:{}}}, mis:{mul:zeroMis('mul'), div:zeroMis('div')}, times:[], log:[], ev:[]}; },
+    sea:{mul:{isl:{}}, div:{isl:{}}, frac:{isl:{}}}, mis:{mul:zeroMis('mul'), div:zeroMis('div'), frac:zeroMis('frac')}, times:[], log:[], ev:[]}; },
   // v1 → v2: 섬 기록은 곱셈 바다로, 실수는 곱셈 실수로, 오답 노트 항목에는 sea·addedAt
   migrate(d){
     if (!d || d.ver === 2) return d;
