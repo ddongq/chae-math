@@ -201,7 +201,7 @@ async function divGuided(isl, onDone){
   const PL = {h:'백', t:'십', o:'일'};
   for (let qi=0; qi<set.length; qi++){
     const {a, d} = set[qi]; bd.setProblem(a, d); setProg(prog, results, qi);
-    st.innerHTML = `✋ 따라 풀기 ${qi+1} / ${set.length} <span style="margin-left:auto">${a} ÷ ${d}</span>`;
+    st.innerHTML = `✋ 따라 풀기 ${qi+1} / ${set.length}`; setQ(`${a} ÷ ${d} = ?`);
     const L = bd.L, M = L.M; let clean = true;
     say(`<b>${a} ÷ ${d}</b>${J(d,'을','를')} 한 칸씩 풀어 보자! ${M.steps[0].i > 0 ? `맨 앞 ${M.ds[0]}${J(M.ds[0],'은','는')} ${d}보다 작아서 <b>${M.ds.slice(0, M.steps[0].i+1).join('')}</b>부터 나눠.` : '큰 자리부터 나눠.'}`, 'hello');
     await waitFixed(INSTANT ? 0 : 1400); if (!alive()) return;
@@ -262,11 +262,11 @@ async function divPractice(isl, opts={}){
     const inSet = i < base.length, q = inSet ? base[i] : DIV_GEN[isl]();
     if (!inSet) extra++;
     setProg(prog, results, inSet ? i : -1);
-    st.innerHTML = `${inSet ? `✏️ 연습 ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`}<span style="margin-left:auto">${q.text}</span>`;
+    st.innerHTML = inSet ? `✏️ 연습 ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`; setQ(`${q.text} = ?`);
     bd.setProblem(q.a, q.d); bd.clearInk();
     const Q = Math.floor(q.a/q.d), R = q.a % q.d;
     say(isl === 0 && i === 0 && inSet ? `왼쪽 공책은 나눗셈을 <b>세로로 쓰는 모양</b>이야. 괄호 안이 나누어지는 수, 왼쪽이 나누는 수, 몫은 위에 써. <b>${q.text} = ?</b> 몫을 입력해 줘.`
-        : `문제! <b>${q.text} = ?</b> ${withR ? '몫을 먼저 쓰고, 다음에 나머지를 써.' : '몫을 입력해 줘.'}`);
+        : `${withR ? '공책에 풀고, <b>몫</b>을 먼저 쓴 다음 <b>나머지</b>를 써.' : '공책에 풀고 <b>몫</b>을 입력해 줘.'}`);   // 문제는 말풍선 윗줄에 있음
     let tries = 0, first = null, revealed = false, help = 'none';
     const outcome = await (async ()=>{
       let preQ = null, keepQ = null, preR = null;
@@ -400,7 +400,7 @@ async function divWordProblems(onDone){
       if (wrong >= 2){ await waitFixed(INSTANT ? 0 : 1400); break; }
     }
     card.remove(); const [A1, D1] = w.ch[w.ok].split('÷').map(t=>+t.trim()); bd.setProblem(A1, D1);
-    st.innerHTML = `<span class=wpst>📖 ${w.story.replace(/<br>/g, ' ')}</span>`;   // 식을 고른 뒤에도 문제를 다시 읽을 수 있게
+    setQ(w.story.replace(/<br>/g, ' '));   // 식을 고른 뒤에도 문제를 다시 읽을 수 있게 (말풍선 윗줄)
     say(`<b>${w.ch[w.ok]}</b>${J(w.ch[w.ok],'을','를')} 공책에 풀고, 답을 입력해 줘. ${w.note ? '나머지를 어떻게 할지 잘 생각해!' : ''}`);
     let t = 0;
     while (alive()){

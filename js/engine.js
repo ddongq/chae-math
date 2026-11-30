@@ -227,13 +227,28 @@ function breakSentences(h){
   return h.replace(/([.!?…])((?:<\/[a-z]+>)*)\s+(?=[^\s<]|<(?!br))/g, (m, p, tags, i, s) => p === '…' && /^(?:<[^>]+>)*\d/.test(s.slice(i + m.length)) ? m : p + tags + '<br>');
 }
 function fitBubble(){
-  const b = $('bubble'), inner = b.firstElementChild; if (!inner) return;
-  let fs = 23; b.style.fontSize = fs+'px';
-  while (inner.scrollHeight > b.clientHeight - 18 && fs > 16){ fs--; b.style.fontSize = fs+'px'; }
+  const b = $('bubble'), inner = b.querySelector('.msg'); if (!inner) return;
+  const Q = b.classList.contains('hasq');
+  let fs = Q ? 21 : 23; b.style.fontSize = fs+'px';
+  const over = () => Q ? b.scrollHeight > b.clientHeight + 1 : inner.scrollHeight > b.clientHeight - 18;
+  while (over() && fs > 15){ fs--; b.style.fontSize = fs+'px'; }
+}
+/* 문제 줄 (2026-12-01, 시안 A): 지금 풀고 있는 문제를 말풍선 윗줄에 고정한다.
+   루퍼드 말(아랫줄)이 힌트·칭찬으로 바뀌어도 문제는 그대로 남는다. 화면을 바꾸면 resetScreen이 지운다. */
+let QLINE = '', QTAG = '', LASTSAY = null;
+function renderBubble(){
+  const b = $('bubble'), h = LASTSAY ? breakSentences(LASTSAY.replace(/\{n\}/g, NM())) : '';
+  b.classList.toggle('hasq', !!QLINE);
+  b.innerHTML = (QLINE ? `<div class=qline>${QTAG ? `<span class=qtag>${QTAG}</span>` : ''}<span class=qtx>${QLINE.replace(/\{n\}/g, NM())}</span></div>` : '') + '<div class=msg>'+h+'</div>';
+  fitBubble();
+}
+function setQ(html, tag='문제'){
+  const h = html || '';
+  if (h === QLINE && tag === QTAG) return;
+  QLINE = h; QTAG = h ? tag : ''; renderBubble();
 }
 function say(html, face){
-  $('bubble').innerHTML = '<div>'+breakSentences(html.replace(/\{n\}/g, NM()))+'</div>';
-  fitBubble();
+  LASTSAY = html; renderBubble();
   if (typeof setFace === 'function') setFace(face || pickFace(html));
   if (!INSTANT){
     $('bubble').animate([{transform:'scale(.97)',opacity:.4},{transform:'scale(1)',opacity:1}],{duration:260});

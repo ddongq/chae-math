@@ -61,7 +61,7 @@ async function openWordProblems(onDone){
     if (sg !== SG) return;
     screenEl.innerHTML = '';
     const bd = new Board({pen:true, note:'✏️ 화면이나 공책에 세로셈으로 풀어요'});
-    const {pr, st} = rightPanel(); st.innerHTML = `📖 문장제 ${i+1} / ${WP.length}<span style="margin-left:auto">${w.a} × ${w.b}</span>`;
+    const {pr, st} = rightPanel(); st.innerHTML = `📖 문장제 ${i+1} / ${WP.length}`; setQ(w.story.replace(/<br>/g, ' '));   // 식을 고른 뒤에도 문제를 다시 읽을 수 있게
     const kp = new Keypad(pr);
     say(`식은 <b>${w.a} × ${w.b}</b>! 세로셈으로 풀고 답을 입력해 줘.`);
     const r = await simpleSolve(bd, kp, P(w.a, w.b), sg);

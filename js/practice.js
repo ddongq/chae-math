@@ -74,10 +74,10 @@ async function openGuided(isl, onDone){
   for (let i=0; i<list.length; i++){
     const q = list[i];
     setProg(prog, results, i);
-    st.innerHTML = `✋ 따라 풀기 ${i+1} / ${list.length} <span style="margin-left:auto">${q.text}</span>`;
+    st.innerHTML = `✋ 따라 풀기 ${i+1} / ${list.length}`; setQ(`${q.text} = ?`);
     bd.setProblem(q.a, q.b);
     const {S} = solutionStages(q.a, q.b);
-    say(`따라 풀기 ${i+1}번: <b>${q.text}</b>. 셈이가 칸마다 물어볼게. 노란 칸에 들어갈 수를 입력해 줘!`);
+    say(`따라 풀기 ${i+1}번! 셈이가 칸마다 물어볼게. 노란 칸에 들어갈 수를 입력해 줘!`);
     setCtrls();
     try { await waitFixed(1600); } catch(e){ return; }
     if (sg !== SG) return;
@@ -133,7 +133,7 @@ async function openPractice(isl, opts={}){
 
   const statusLine = (q, label) => {
     const lv = levelOf(q);
-    st.innerHTML = `${label} <span class=lv>${lv ? '⭐'.repeat(lv) : ''}</span>` + (train ? `<span class=timer id=tmr>⏱ 0초</span>` : `<span style="margin-left:auto">${q.text}</span>`);
+    st.innerHTML = `${label} <span class=lv>${lv ? '⭐'.repeat(lv) : ''}</span>` + (train ? `<span class=timer id=tmr>⏱ 0초</span>` : ''); setQ(`${q.text} = ?`);
   };
   const finishSet = () => {
     const ok = results.filter(r=>r==='ok').length;
@@ -150,7 +150,7 @@ async function openPractice(isl, opts={}){
     statusLine(q, inSet ? `✏️ ${train?'훈련':'연습'} ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`);
     bd.setProblem(q.a, q.b); bd.clearInk(); bd.unhl();
     const swapped = q.text !== `${q.a} × ${q.b}`;
-    say(`${train ? '공책에 따라 쓰고 풀어 봐!' : '문제!'} <b>${q.text} = ?</b>` + (swapped ? `<br><span style="font-size:19px">순서를 바꿔 <b>${q.a} × ${q.b}</b>로 세로셈해도 같아요.</span>` : '') + (train ? ' 다 풀면 답을 입력해 줘.' : ''));
+    say(`${train ? '공책에 따라 쓰고 풀어 봐!' : '세로셈으로 풀고 답을 입력해 줘!'}` + (swapped ? `<br><span style="font-size:19px">순서를 바꿔 <b>${q.a} × ${q.b}</b>로 세로셈해도 같아요.</span>` : '') + (train ? ' 다 풀면 답을 입력해 줘.' : ''));
     setCtrls();
     const t0 = Date.now();
     if (train){ const tm = setInterval(()=>{ const e = $('tmr'); if (e) e.textContent = `⏱ ${Math.round((Date.now()-t0)/1000)}초`; }, 500); TIMERS.push(tm); }
