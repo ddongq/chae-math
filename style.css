@@ -449,3 +449,4 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .fpad.numode .fcell.one{display:block;cursor:default}
 .fpad .fkeys{top:206px;gap:10px}
 .fpad .fkeys button{height:66px}
+.frscene .frhit{cursor:pointer}
