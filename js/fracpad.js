@@ -20,7 +20,7 @@ class FracPad {
     this.disp = box.querySelector('.fdisp'); this.read = box.querySelector('.fread');
     this.cN.onclick = ()=>{ this.focus = 'n'; this.render(); };
     this.cD.onclick = ()=>{ this.focus = 'd'; this.render(); };
-    box.querySelector('.fsw').onclick = ()=>{ this.focus = this.focus === 'n' ? 'd' : 'n'; this.render(); };
+    box.querySelector('.fsw').onclick = ()=>this.swap();
     const keys = this.keys = mk('keys fkeys', null, null, '', null, box);
     [1,2,3,4,5,6,7,8,9].forEach(n=>btn('', String(n), ()=>this.press(String(n)), keys));
     btn('del', '⌫', ()=>this.del(), keys); btn('', '0', ()=>this.press('0'), keys);
@@ -34,8 +34,11 @@ class FracPad {
     if (this.locked) return;
     const s = this.slot(), cur = this.num ? this.v.one || '' : this.v[s];
     if (cur.length >= this.max) return;
+    if (s === 'd' && cur === '' && k === '0'){ shake(this.cD); return; }   // 분모는 0이 될 수 없음
     const nv = (cur === '0' ? '' : cur) + k;
     if (this.num) this.v.one = nv; else this.v[s] = nv;
+    // 분모를 쓰면 분자 칸으로 넘어감 (1로 시작하면 10~19일 수 있어 한 자리 더 기다림)
+    if (s === 'd' && (nv.length === 2 || k !== '1')) this.focus = 'n';
     this.render();
   }
   del(){ if (this.locked) return; if (this.num) this.v.one = (this.v.one||'').slice(0,-1); else this.v[this.focus] = this.v[this.focus].slice(0,-1); this.render(); }
@@ -48,6 +51,9 @@ class FracPad {
     this.cD.classList.toggle('on', !this.locked && !this.num && this.focus === 'd');
     this.read.innerHTML = this.num ? '' : (this.v.n && this.v.d) ? fracRead(this.v.n, this.v.d) : `<span class=ph>${this.ph}</span>`;
   }
+  swap(){ if (this.locked || this.num) return; this.focus = this.focus === 'n' ? 'd' : 'n'; this.render(); }
+  // 새 문제: 칸 비우기
+  clear(){ this.res = null; this.locked = true; this.v = {n:'', d:'', one:''}; this.focus = 'd'; this.render(); }
   submit(){
     if (this.locked) return;
     if (this.num){ if (!this.v.one){ shake(this.cOne); return; } const r = this.res; this.res = null; this.locked = true; this.render(); if (r) r({v:Number(this.v.one)}); return; }

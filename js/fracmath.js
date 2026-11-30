@@ -40,7 +40,7 @@ function withText(q){
   if (q.text) return q;
   if (q.kind === 'shape') q.text = q.task === 'read' ? `${SHAPE_NAME[q.shape]} ${q.pieces}조각 중 ${q.colored}조각` : `${q.colored}/${q.pieces}만큼 칠하기`;
   else if (q.kind === 'equal') q.text = '똑같이 나눈 것은?';
-  else if (q.kind === 'unit') q.text = `1/${q.a} 와 1/${q.b} 중 더 큰 것은?`;
+  else if (q.kind === 'unit') q.text = `1/${q.a}과 1/${q.b} 중 더 큰 것은?`;
   else if (q.kind === 'group'){
     const e = fracExpect(q);
     q.text = q.task === 'read' ? `${q.total}${fjo(q.total,'을','를')} ${q.size}씩 묶으면 ${q.part}${fjo(q.part,'은','는')} ${q.total}의 □/□`

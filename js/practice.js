@@ -32,6 +32,7 @@ addEventListener('keydown', e=>{
   if (/^[0-9]$/.test(e.key)) KEYPAD.press(e.key);
   else if (e.key==='Backspace') KEYPAD.del();
   else if (e.key==='Enter') KEYPAD.submit();
+  else if ((e.key==='/' || e.key==='Tab') && KEYPAD.swap){ e.preventDefault(); KEYPAD.swap(); }   // 분수 입력판: 위·아래 칸 바꾸기
 });
 
 function rightPanel(){

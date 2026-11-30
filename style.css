@@ -475,3 +475,13 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .fpad.mini .fkeys button{height:50px;font-size:26px;border-radius:14px}
 .fpad.mini .fkeys .ok{font-size:20px}
 .ovbg.side.frside .chest{transform:scale(.68);margin:-40px 0 -44px}
+/* 글 속 작은 분수 (위아래로) */
+.frs{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-size:.78em;font-weight:900;margin:0 2px}
+.frs b{display:block;padding:0 2px}
+.frs .n{color:#E5484D;border-bottom:2px solid var(--ink)} .frs .d{color:#3B7BD6}
+.fpad:not(.mini) .ffrac{top:4px}
+.fpad:not(.mini) .fcell{height:56px;line-height:48px}
+.fpad:not(.mini) .fcell.den{top:64px}
+.fpad:not(.mini) .fbar{top:58px}
+.fpad:not(.mini) .fsw{width:48px;height:56px;top:36px;left:8px}
+.fpad:not(.mini) .fcell.one{height:86px;line-height:80px}

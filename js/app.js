@@ -36,7 +36,7 @@ PHASES_DIV[2] = PHASES_DIV[3] = PHASES_DIV[5] = PHASES_DIV[6] = PHASES_DIV[1];
 // 분수 바다 (아이스크림 3-2 「4. 분수」 + 3-1 분수 복습). 섬 3~6은 학교 진도에 맞춰 차례로 연다 (soon: 준비 중)
 const ISL_FRAC = [
   {name:'피자 섬',         icon:'🍕', mission:'피자 8조각 중 3조각', code:'3/8', prize:'🐠', prizeName:'무지개 물고기', x:120,  y:470},
-  {name:'사탕 묶음 섬',    icon:'🍬', mission:'12를 3씩 묶은 9',     code:'3/4', prize:'🐚', prizeName:'소라 나팔',    x:290,  y:255},
+  {name:'사탕 묶음 섬',    icon:'🍬', mission:'12를 3씩 묶으면 9는?',     code:'3/4', prize:'🐚', prizeName:'소라 나팔',    x:290,  y:255},
   {name:'분수만큼 섬',     icon:'🎒', mission:'12의 2/3',            code:'8',   prize:'🦀', prizeName:'꽃게 배지',    x:460,  y:470},
   {name:'진분수·가분수 섬', icon:'🥛', mission:'', code:'', prize:'🐙', prizeName:'문어 친구',  x:630,  y:255, soon:true},
   {name:'대분수 섬',       icon:'🧁', mission:'', code:'', prize:'🐢', prizeName:'바다거북',   x:800,  y:470, soon:true},
@@ -194,7 +194,7 @@ const DIV_ADVICE = {
 // 나눗셈 미션에 나머지가 있는가 (있으면 비밀번호 = 몫과 나머지를 이어 쓴 수)
 function missionRem(n){ const m = ISL[n].mission.match(/^(\d+) ÷ (\d+)$/); return m ? +m[1] % +m[2] !== 0 : false; }
 function treasureHint(n){
-  if (Store.sea === 'frac') return ['힌트: 색칠한 조각은 전체의 몇 분의 몇?', '힌트: 3개씩 묶으면 전체는 몇 묶음, 빨간 사탕은 몇 묶음?', '힌트: 12를 똑같이 3묶음으로 나누고 2묶음 가져오기'][n] || '';
+  if (Store.sea === 'frac') return ['힌트: 색칠한 조각은 전체의 몇 분의 몇? (분모부터 써요)', '힌트: 3개씩 묶으면 전체는 몇 묶음, 빨간 사탕은 몇 묶음?', '힌트: 12를 똑같이 3묶음으로 나누고 2묶음 가져오기'][n] || '';
   if (Store.sea === 'div'){
     if (isLast(n)) return '힌트: 숫자카드 2, 5, 7, 9로 만든 (세 자리)÷(한 자리) 중 <b>몫이 가장 큰</b> 나눗셈의 몫';
     if (n === 4) return '힌트: 나누는 수 × 몫 + 나머지 = □';
@@ -206,7 +206,7 @@ function treasureIntro(n){
   if (Store.sea === 'frac') return [
     `보물상자 비밀번호는 분수야! 피자를 똑같이 <b>8조각</b>으로 잘랐어. <b>3조각</b>을 칠하면 전체의 몇 분의 몇일까?`,
     `사탕 12개를 <b>3개씩</b> 묶었을 때 빨간 사탕 <b>9개</b>는 12의 몇 분의 몇일까? 분수가 비밀번호야!`,
-    `사탕 <b>12개의 2/3</b>은 몇 개일까? 그 수가 비밀번호야!`][n] || '';
+    `사탕 <b>12개의 ${frTxt(2, 3)}</b>는 몇 개일까? 그 수가 비밀번호야!`][n] || '';
   if (Store.sea === 'div'){
     if (isLast(n)) return `마지막 보물상자! 숫자카드 <b>2, 5, 7, 9</b>로 (세 자리 수)÷(한 자리 수)를 만들 때 <b>가장 큰 몫</b>이 비밀번호야.`;
     if (n === 4) return `□ ÷ 6 = 12 … 5에서 □는 얼마일까? <b>나누는 수 × 몫 + 나머지</b>로 구해 봐!`;
@@ -274,7 +274,7 @@ async function openTreasure(n){
   say(treasureIntro(n));
   setCtrls();
   let v = '', wrong = 0;
-  const render = () => I.code.split('').forEach((c,i)=>$('l'+i).textContent = v[i] || (c === '/' ? '/' : '')); render();   // 분수 비밀번호는 가운데 / 를 늘 보여 줌
+  const render = () => I.code.split('').forEach((c,i)=>{ const e = $('l'+i); if (e) e.textContent = v[i] || (c === '/' ? '/' : ''); }); render();   // 분수 비밀번호는 가운데 / 를 늘 보여 줌
   const mkEl = $('mk');
   // 두 번째로 틀리면 비밀번호 대신 미션을 같이 푼다 (정답 공개는 세 번째부터)
   const helpTogether = () => {
@@ -295,25 +295,26 @@ async function openTreasure(n){
   };
   const showCode = () => {
     isl.codeShown = true; Store.save();
-    if (FRACS){ say(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${fracCodeWhy(n)}`); return; }
+    if (FRACS){ fsay(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${fracCodeWhy(n)}`); return; }
     if (DIVS){ say(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${divCodeWhy(n)}`); if (bd && ma && wrong === 3){ abortAll(); bd.setProblem(ma, mb); bd.clearInk(); fire(bd.reveal(160)); } return; }
     say(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${!isLast(n) ? `(${I.mission} = ${fmt(Number(I.code))}) 공책의 세로셈과 비교해 봐.` : '(92 × 75 = 6900)'}`);
     if (bd && !isLast(n) && wrong === 3){ abortAll(); bd.setProblem(ma, mb); bd.clearInk(); fire(bd.reveal(solutionStages(ma, mb).S, 160).then(()=>bd.unhl())); }
   };
   if (FCODE) await new Promise(res=>{
     mkEl.className = 'frlock'; const fp = new FracPad(mkEl, {mini:true});
+    const mq = fracMissionQ(n);
     (async ()=>{
       while (sg === SG){
-        const r = await fp.wait('분수를 써요'); if (sg !== SG) return;
-        v = `${r.n}/${r.d}`; render();
-        if (v === I.code){ res(); return; }
+        const r = await fp.wait('분모부터 써요'); if (sg !== SG) return;
+        const dg = fracDiagnose(mq, r);
+        if (dg === 'ok'){ v = I.code; render(); res(); return; }
+        if (dg === 'same'){ fsay(fracWrongMsg('same', mq)); continue; }   // 값은 같음 → 틀렸다고 하지 않음
         wrong++; SFX.wrong(); shake($('lock')); fp.mark(false);
         if (wrong === 1) say(`앗, 아니야! 왼쪽 그림을 직접 만져 보며 다시 생각해 볼까?`);
         else if (wrong === 2) helpTogether();
         else showCode();
-        await waitFixed(INSTANT ? 0 : 500); if (sg !== SG) return; v = ''; render();
       }
-    })();
+    })().catch(()=>{});
   });
   else await new Promise(res=>{
     [1,2,3,4,5,6,7,8,9,0].forEach(d=>btn('', String(d), ()=>{
@@ -341,11 +342,11 @@ async function openTreasure(n){
     SFX.fanfare(); confetti(30, 1220, ovEl);
     await A($('prize'), [{opacity:0, transform:'translateY(40px) scale(.3)'},{opacity:1, transform:'translateY(-60px) scale(1.3)', offset:.6},{opacity:1, transform:'translateY(-40px) scale(1)'}], 900, {fixed:true});
   } catch(e){ return; }
-  const nx = nextIsl(n);
+  const nx0 = nextIsl(n), soonNext = nx0 !== null && isSoon(nx0), nx = soonNext ? null : nx0;   // 다음 섬이 준비 중이면 '열렸어' 대신 지도로
   $('omsg').innerHTML = `${I.prizeName} ${I.prize} 획득!`;
-  $('osub').innerHTML = nx !== null ? `다음 섬 <b>${ISL[nx].icon} ${ISL[nx].name}</b>이 열렸어!` : '모든 섬을 정복했어!';
-  say(nx !== null ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n} 대장님, ${I.name} 정복! 다음 섬으로 가 볼까?` : `찰칵! <b>${SEAD().crown}</b>${J(SEAD().crown,'을','를')} 찾았어! 👑 {n} 대장님은 이제 <b>${SEAD().master} 탐험대장</b>이야!`, 'praise');
-  setCtrls(btn('pill nudge', nx !== null ? '⛵ 다음 섬으로' : '👑 인증서 받기', ()=> nx !== null ? openMap({moveFrom:n}) : showCert()));
+  $('osub').innerHTML = soonNext ? '다음 섬은 학교에서 배우면 열려!' : nx !== null ? `다음 섬 <b>${ISL[nx].icon} ${ISL[nx].name}</b>이 열렸어!` : '모든 섬을 정복했어!';
+  say(soonNext ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n} 대장님, ${I.name} 정복! 다음 섬은 학교에서 배우면 열어 줄게.` : nx !== null ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n} 대장님, ${I.name} 정복! 다음 섬으로 가 볼까?` : `찰칵! <b>${SEAD().crown}</b>${J(SEAD().crown,'을','를')} 찾았어! 👑 {n} 대장님은 이제 <b>${SEAD().master} 탐험대장</b>이야!`, 'praise');
+  setCtrls(btn('pill nudge', soonNext ? '🗺 지도로' : nx !== null ? '⛵ 다음 섬으로' : '👑 인증서 받기', ()=> soonNext ? openMap() : nx !== null ? openMap({moveFrom:n}) : showCert()));
 }
 function showCert(){
   resetScreen(); $('bMap').style.display = '';
@@ -474,7 +475,7 @@ function startMsg(){
   document.title = $('startTitle').textContent;
   if (DIV_OPEN) $('startSub').textContent = '곱셈·나눗셈·분수 바다의 섬을 하나씩 탐험하며 3학년 수학을 정복해요';
   const cur = currentIsland(), started = SEAD().list.some(n=>Store.isl(n).lesson);
-  $('startMsg').innerHTML = `<b>${NM()}</b> 대장님, ${started ? `오늘은 <b>${SEAD().name} ${dayOf(cur)}일차 ${ISL[cur].name}</b>을 탐험해요!` : `하루에 섬 하나씩, ${SEAD().list.length}일 동안 탐험해요!`}<br>
+  $('startMsg').innerHTML = `<b>${NM()}</b> 대장님, ${started ? `오늘은 <b>${SEAD().name} ${dayOf(cur)}일차 ${ISL[cur].name}</b>을 탐험해요!` : `하루에 섬 하나씩, ${openList().length}일 동안 탐험해요!`}<br>
     <span style="font-size:17px">부모님 Tip · 원리 장면에서는 상단 💬 버튼의 질문으로 대화해 주세요. 학습 기록은 지도 화면의 🔒 부모님 버튼에서 비밀번호로 열어요.</span>`;
 }
 startMsg();

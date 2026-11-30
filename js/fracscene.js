@@ -173,7 +173,7 @@ class Candies extends Touch {
 /* ---------- 바구니 (나눠 담기) ---------- */
 class Baskets extends Touch {
   constructor(svg, k, o={}){
-    super(svg); this.k = k; this.y = o.y ?? 300; const w = o.w ?? 660, x = o.x ?? 40;
+    super(svg); this.k = k; this.y = o.y ?? 300; const w = o.w ?? 660, x = o.x ?? 40; this.hideCount = !!o.hideCount;
     const gap = w / k, bw = Math.min(150, gap - 16); this.bw = bw; this.bh = 150;
     this.cnt = Array(k).fill(0); this.glows = []; this.labels = [];
     this.box = Array.from({length:k}, (_,i)=>({x:x + gap*i + (gap-bw)/2, y:this.y}));
@@ -184,7 +184,7 @@ class Baskets extends Touch {
       el('path', {d:`M${b.x+14} ${b.y+20} Q${b.x+bw/2} ${b.y-26} ${b.x+bw-14} ${b.y+20}`, fill:'none', stroke:INK, 'stroke-width':3}, this.g);
       this.glows.push(el('path', {d:`M${b.x+2} ${b.y+16} L${b.x+bw-2} ${b.y+16} L${b.x+bw-15} ${b.y+this.bh+4} L${b.x+15} ${b.y+this.bh+4}Z`, fill:'none', stroke:'#FFC93C', 'stroke-width':7, opacity:0}, this.g));
       this.items.push(f);
-      const t = el('text', {x:b.x+bw/2, y:b.y+this.bh+34, 'text-anchor':'middle', 'font-size':24, 'font-weight':900, fill:INK}, this.g); t.textContent = ''; this.labels.push(t);
+      const t = el('text', {x:b.x+bw/2, y:b.y+this.bh+34, 'text-anchor':'middle', 'font-size':24, 'font-weight':900, fill:INK, opacity:this.hideCount ? 0 : 1}, this.g); t.textContent = ''; this.labels.push(t);
     });
     this.top = el('g', {}, this.g); this.hits = el('g', {}, this.g);
     this.box.forEach((b,i)=>this.hit(i, el('rect', {x:b.x, y:b.y-20, width:bw, height:this.bh+40, fill:'transparent', 'pointer-events':'all'}, this.hits)));
@@ -201,6 +201,7 @@ class Baskets extends Touch {
           await wait(i*55);
           const to = this.slot(i, r), x0 = p.x, y0 = p.y;
           await tw(250, q=>{ const e = ease(q); p.x = x0 + (to.x-x0)*e; p.y = y0 + (to.y-y0)*e - Math.sin(Math.PI*e)*60; candies.place(p); });
+          if (!this.g.isConnected) return;   // 화면을 나갔으면 소리 없이 멈춤
           this.cnt[i]++; this.labels[i].textContent = `${this.cnt[i]}개`; SFX.tap();
         }));
       }
@@ -209,6 +210,7 @@ class Baskets extends Touch {
     await this.anim(run());
   }
   counts(){ return this.cnt.slice(); }
+  showCount(on){ this.hideCount = !on; this.labels.forEach(t=>t.setAttribute('opacity', on ? 1 : 0)); }
   paint(i, on){ const f = this.items[i]; if (f) f.setAttribute('fill', on ? '#F9A8A0' : '#E9C38E'); }
   glowOf(i){ return this.glows[i]; }
 }
