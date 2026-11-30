@@ -123,20 +123,20 @@ class Candies extends Touch {
   constructor(svg, total, o={}){
     super(svg); this.total = total; this.x = o.x ?? 40; this.y = o.y ?? 40; this.w = o.w ?? 660; this.red = new Set(o.red || []);
     this.ropes = el('g', {}, this.g); this.cg = el('g', {}, this.g); this.hits = el('g', {}, this.g);
-    const per = Math.min(total, 10), gap = Math.min(62, this.w / per);
+    const per = Math.min(total, 10), gap = Math.min(64, this.w / per); this.h = o.h ?? 380;
     this.c = Array.from({length:total}, (_,k)=>{ const e = drawCandy(this.cg, this.red.has(k), k); const p = {e, x:this.x + gap*(k%per) + gap/2, y:this.y + 30 + Math.floor(k/per)*56}; this.place(p); return p; });
     this.size = 0;
   }
-  place(p){ p.e.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)})`); }
+  place(p){ p.e.setAttribute('transform', `translate(${p.x.toFixed(1)},${p.y.toFixed(1)}) scale(1.2)`); }
   // 묶음 배치: 묶음 안은 작은 격자, 묶음들은 줄 맞춤
   layout(size){
-    const G = this.total / size, ic = size <= 3 ? size : size <= 6 ? 3 : 5, ir = Math.ceil(size/ic), cs = 38;
+    const G = this.total / size, ic = size <= 3 ? size : size === 4 ? 2 : size <= 6 ? 3 : 5, ir = Math.ceil(size/ic), cs = 46;
     const gw = ic*cs + 22, gh = ir*cs + 22, perRow = Math.max(1, Math.min(G, Math.floor((this.w + 18) / (gw + 18))));
-    const rows = Math.ceil(G / perRow), sx = this.x + (this.w - (perRow*gw + (perRow-1)*18))/2;
+    const rows = Math.ceil(G / perRow), sx = this.x + (this.w - (perRow*gw + (perRow-1)*18))/2, sy = this.y + Math.max(0, (this.h - (rows*gh + (rows-1)*20))/2);
     const boxes = [], pos = [];
     for (let g=0; g<G; g++){
       const row = Math.floor(g/perRow), col = g % perRow, inRow = row === rows-1 ? G - row*perRow : perRow;
-      const rx = sx + (perRow - inRow)*(gw+18)/2 + col*(gw+18), ry = this.y + row*(gh + 20);
+      const rx = sx + (perRow - inRow)*(gw+18)/2 + col*(gw+18), ry = sy + row*(gh + 20);
       boxes.push({x:rx, y:ry, w:gw, h:gh});
       for (let k=0;k<size;k++) pos.push({x:rx + 11 + (k%ic)*cs + cs/2, y:ry + 11 + Math.floor(k/ic)*cs + cs/2});
     }

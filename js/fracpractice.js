@@ -84,6 +84,31 @@ async function fpad(alive, pad, q, o={}){
   }
   return null;
 }
+// 입력판으로 수 하나 받기 (원리 장면의 "몇 묶음?")
+async function fnum(alive, pad, ans, why, lim=2){
+  pad.numberMode(true); let t = 0;
+  while (alive()){
+    fnow({wait:'pad', ans:{v:ans}, q:{kind:'num'}});
+    const r = await pad.wait('몇일까?'); fdone(); if (!alive()) return null;
+    if (r.v === ans){ pad.mark(true); SFX.right(); return t === 0; }
+    t++; pad.mark(false); SFX.wrong();
+    if (t >= lim){ say(`${why(r.v)}<br>정답은 <b>${ans}</b>!`, 'comfort'); pad.set(ans); await fwait(1400); return false; }
+    say(why(r.v), 'comfort');
+  }
+  return null;
+}
+// 정해진 것(good)만 칠할 수 있게: 다른 것을 누르면 이유를 말해 줌. good을 모두 칠하면 넘어감
+function ftapGood(alive, obj, good, whyNot){
+  fnow({wait:'tap', obj, want:good.slice()});
+  return new Promise(res=>{
+    obj.tappable(true);
+    obj.onTap(i=>{
+      if (!good.includes(i)){ SFX.wrong(); obj.flash(i); say(whyNot(i), 'comfort'); return; }
+      if (!obj.sel.has(i)) obj.toggle(i);
+      if (good.every(k=>obj.sel.has(k))){ obj.tappable(false); fdone(); fwait(250).then(res); }
+    });
+  });
+}
 // 정확히 k개가 칠해지면 저절로 넘어감 (원리 장면)
 function ftapUntil(alive, obj, k){
   fnow({wait:'tap', obj, want:firstK(k)});
@@ -123,6 +148,11 @@ function fracCtx(alive, badge){
     cap(h){ let e = S.pl.querySelector('.frcap'); if (!e) e = mk('frcap', null, null, '', null, S.pl); e.innerHTML = h; },
     show(h){ eq.innerHTML = h; },
     // 입력판을 잠깐 꺼내 분수 받기 (설명 글은 숨김)
+    async askNum(ans, why){
+      eq.style.display = 'none'; const pad = new FracPad(S.pr);
+      const r = await fnum(alive, pad, ans, why);
+      if (!alive()) return r; await fwait(400); pad.box.remove(); eq.style.display = ''; return r;
+    },
     async askFrac(q, o={}){
       eq.style.display = 'none'; const pad = new FracPad(S.pr);
       const r = await fpad(alive, pad, q, o);
@@ -205,6 +235,67 @@ FRAC_LESSON[0] = [
   },
 ];
 
+/* ---------- 섬 1 · 사탕 묶음 섬: 원리 ---------- */
+const SIZE_OPTS = [2,3,4,6];
+const candyBox = (c, total, red) => FracScene.Candies(c.svg, total, {x:60, y:90, w:620, red:firstK(red)});
+const redGroups = q => firstK(q.part / q.size);
+FRAC_LESSON[1] = [
+  // 1. 3개씩 묶기 → 전체 묶음 수 = 분모
+  async c => {
+    c.cap('사탕 <b>12개</b>를 묶어 봐요');
+    const C = candyBox(c, 12, 6);
+    say('사탕이 <b>12개</b> 있어. 빨간 사탕은 6개야.<br>사탕을 <b>3개씩</b> 묶어 볼까? 아래에서 골라 봐!', 'think');
+    await fask(c.alive, SIZE_OPTS, 3, v => `${v}개씩이 아니라 <b>3개씩</b> 묶어 보자!`, v=>`${v}개씩`, c.S.pl); if (!c.alive()) return;
+    await C.group(3); if (!c.alive()) return;
+    say('끈으로 3개씩 묶었어! <b>전체는 몇 묶음</b>일까? 세어서 써 봐.', 'think');
+    await c.askNum(4, v => `끈으로 묶은 <b>묶음</b>을 세어 봐. ${v > 4 ? '사탕 개수 말고!' : ''}`); if (!c.alive()) return;
+    c.show(`<div class=mid>전체 <span class=tagd>4묶음</span></div><div class=sm>사탕 12개를 3개씩 묶으면<br><b>4묶음</b>이 돼.<br>이 4가 <span class=tagd>분모</span>가 될 거야!</div>`);
+    say('12개를 3개씩 묶으면 <b>4묶음</b>! 분수에서는 이제 사탕 한 개가 아니라 <b>한 묶음</b>이 한 조각이야.', 'explain');
+  },
+  // 2. 빨간 사탕 묶음 → 2/4
+  async c => {
+    c.cap('3개씩 묶은 사탕 12개');
+    const C = candyBox(c, 12, 6); await C.group(3); if (!c.alive()) return;
+    say('빨간 사탕 6개는 <b>몇 묶음</b>일까? 빨간 사탕 묶음을 모두 눌러 봐!', 'think');
+    await ftapGood(c.alive, C, [0, 1], ()=> '그 묶음에는 빨간 사탕이 없어!'); if (!c.alive()) return;
+    say('빨간 사탕은 4묶음 중의 <b>2묶음</b>이야. 그럼 6은 12의 몇 분의 몇일까? 분모부터 써 봐!', 'think');
+    await c.askFrac({kind:'group', total:12, size:3, part:6}); if (!c.alive()) return;
+    c.show(`<div class=big>${frHtml(2, 4)}</div><div class=mid>6은 12의 <b>2/4</b></div><div class=sm>전체 <span class=tagd>4묶음</span> 중의 <span class=tagn>2묶음</span></div>`);
+    say('맞아! 12를 3씩 묶으면 6은 12의 <b>2/4</b>야.', 'praise');
+  },
+  // 3. 왜 분자가 6이 아닐까?
+  async c => {
+    c.cap('6은 12의 2/4');
+    const C = candyBox(c, 12, 6); await C.group(3); if (!c.alive()) return; C.setSelected([0, 1]);
+    say('어? 빨간 사탕은 <b>6개</b>인데, 왜 분자가 6이 아니고 2일까?', 'surprise');
+    await fask(c.alive, ['묶음으로 세니까', '사탕 개수로 세니까'], '묶음으로 세니까', ()=> '분자는 사탕 개수가 아니라, 칠한 <b>묶음</b>의 수야!'); if (!c.alive()) return;
+    C.flash(0); C.flash(1);
+    c.show(`<div class=mid>분수는 <b>묶음</b>으로 세요</div><div class=sm>빨간 사탕 6개 = <b>2묶음</b><br>전체 12개 = <b>4묶음</b><br>그래서 <b>2/4</b></div>`);
+    say('맞아! 3개씩 묶었으니까 이제 <b>한 묶음이 한 조각</b>이야. 6개는 2묶음, 12개는 4묶음 → <b>2/4</b>!', 'explain');
+  },
+  // 4. 6개씩 다시 묶기 → 1/2
+  async c => {
+    c.cap('같은 사탕을 다르게 묶어 봐요');
+    const C = candyBox(c, 12, 6); await C.group(3); if (!c.alive()) return;
+    say('이번엔 같은 사탕을 <b>6개씩</b> 묶어 볼까?', 'think');
+    await fask(c.alive, SIZE_OPTS, 6, v => `<b>6개씩</b> 묶어 보자!`, v=>`${v}개씩`, c.S.pl); if (!c.alive()) return;
+    await C.regroup(6); if (!c.alive()) return;
+    say('6개씩 묶었더니 <b>2묶음</b>이 됐어. 빨간 사탕 묶음을 눌러 봐!', 'cheer');
+    await ftapGood(c.alive, C, [0], ()=> '그 묶음에는 빨간 사탕이 없어!'); if (!c.alive()) return;
+    say('이번엔 6은 12의 몇 분의 몇일까?', 'think');
+    await c.askFrac({kind:'group', total:12, size:6, part:6}); if (!c.alive()) return;
+    c.show(`<div class=mid>3개씩 → ${frHtml(2, 4)} &nbsp; 6개씩 → ${frHtml(1, 2)}</div><div class=sm>같은 사탕 6개라도<br><b>묶는 방법</b>이 바뀌면<br>분수도 바뀌어!</div>`);
+    say('6개씩 묶으면 6은 12의 <b>1/2</b>! <b>묶는 방법이 바뀌면 분수도 바뀌어.</b>', 'explain');
+  },
+  // 5. 정리
+  async c => {
+    c.cap('정리!');
+    const C = candyBox(c, 12, 9); await C.group(3); if (!c.alive()) return; C.setSelected([0, 1, 2]);
+    c.show(`<div class=big>${frHtml(3, 4)}</div><div class=sm><span class=tagd>분모</span> = 전체 <b>묶음</b> 수<br><span class=tagn>분자</span> = 가리킨 <b>묶음</b> 수<br>12를 3씩 묶으면 9는 12의 3/4</div>`);
+    say('정리! 먼저 묶고, 전체 <b>묶음 수</b>는 분모, 가리킨 <b>묶음 수</b>는 분자. 사탕 개수가 아니라 <b>묶음</b>으로 세!', 'explain');
+  },
+];
+
 /* ---------- 문제 한 개 진행 (연습 · 따라 풀기) ---------- */
 // u = {svg, cap, pad, alive, lim, guided}. 돌려줌 {ok, tries, first}
 const FRAC_ITEM = {};
@@ -274,6 +365,37 @@ FRAC_ITEM.unit = async (q, u) => {
     tries++; first = first || 'unit'; SFX.wrong();
     if (tries >= u.lim){ [A, B][ans].flash(0); say(`${fracWrongMsg('unit')} 그래서 <b>1/${Math.min(q.a, q.b)}</b>이 더 커!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
     say(fracWrongMsg('unit') + ' 칠한 조각의 길이를 비교해 봐!', 'comfort');
+  }
+  return null;
+};
+FRAC_ITEM.group = async (q, u) => {
+  const e = fracExpect(q), read = q.task === 'read';
+  const C = FracScene.Candies(u.svg, q.total, {x:60, y:90, w:620, red: read ? firstK(q.part) : []});
+  u.cap.innerHTML = read ? `${q.total}${fjo(q.total,'을','를')} <b>${q.size}개씩</b> 묶으면 ${q.part}${fjo(q.part,'은','는')} ${q.total}의 몇 분의 몇?`
+                         : `${q.total}의 ${frTxt(e.n, e.d)}만큼 칠해 봐 (<b>${q.size}개씩</b> 묶기)`;
+  if (!read){ u.pad.numberMode(false); u.pad.set(e.n, e.d); }
+  say(`먼저 사탕을 <b>${q.size}개씩</b> 묶어 볼까?`, 'think');
+  let tries = 0, first = null;
+  await fask(u.alive, [2,3,4,5,6].filter(x=>x < q.total), q.size, ()=> `문제에서 <b>${q.size}개씩</b> 묶으라고 했어!`, v=>`${v}개씩`, u.svg.parentNode);
+  if (!u.alive()) return null;
+  await C.group(q.size); if (!u.alive()) return null;
+  if (read){
+    if (u.guided){
+      say('전체는 <b>몇 묶음</b>일까?', 'think');
+      await fnum(u.alive, u.pad, e.d, v => `끈으로 묶은 <b>묶음</b>을 세어 봐.`); if (!u.alive()) return null;
+      say('빨간 사탕 묶음을 모두 눌러 봐!', 'think');
+      await ftapGood(u.alive, C, firstK(e.n), ()=> '그 묶음에는 빨간 사탕이 없어!'); if (!u.alive()) return null;
+      say(`전체 <b>${e.d}묶음</b> 중 <b>${e.n}묶음</b>이야. 분수로 써 봐! 분모부터.`, 'think');
+    } else say('빨간 사탕은 전체의 몇 분의 몇일까? <b>묶음</b>으로 세어서 써 봐.', 'think');
+    return fpad(u.alive, u.pad, q, {lim:u.lim, reveal:async()=>{ C.setSelected(firstK(e.n)); firstK(e.n).forEach(i=>C.flash(i)); }});
+  }
+  say(`${frTxt(e.n, e.d)}만큼이면 몇 묶음을 칠해야 할까? 묶음을 눌러 칠하고 <b>다 칠했어</b>를 눌러!`, 'think');
+  while (u.alive()){
+    const sel = await ftapDone(u.alive, C, firstK(e.n)); if (!u.alive()) return null;
+    if (sel.length === e.n){ SFX.right(); return {ok:true, tries, first}; }
+    tries++; first = first || (sel.length * q.size === e.n ? 'count' : sel.length === e.d - e.n ? 'swap' : 'other'); SFX.wrong();
+    if (tries >= u.lim){ C.setSelected(firstK(e.n)); firstK(e.n).forEach(i=>C.flash(i)); say(`전체 ${e.d}묶음 중 <b>${e.n}묶음</b>을 칠하면 돼. 이렇게!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
+    say(`지금 <b>${sel.length}묶음</b>을 칠했어. 분자 <b>${e.n}</b>만큼, ${e.n}묶음을 칠해야 해!`, 'comfort');
   }
   return null;
 };
