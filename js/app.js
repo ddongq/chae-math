@@ -194,6 +194,7 @@ const DIV_ADVICE = {
 // 나눗셈 미션에 나머지가 있는가 (있으면 비밀번호 = 몫과 나머지를 이어 쓴 수)
 function missionRem(n){ const m = ISL[n].mission.match(/^(\d+) ÷ (\d+)$/); return m ? +m[1] % +m[2] !== 0 : false; }
 function treasureHint(n){
+  if (Store.sea === 'frac') return ['힌트: 색칠한 조각은 전체의 몇 분의 몇?', '힌트: 3개씩 묶으면 전체는 몇 묶음, 빨간 사탕은 몇 묶음?', '힌트: 12를 똑같이 3묶음으로 나누고 2묶음 가져오기'][n] || '';
   if (Store.sea === 'div'){
     if (isLast(n)) return '힌트: 숫자카드 2, 5, 7, 9로 만든 (세 자리)÷(한 자리) 중 <b>몫이 가장 큰</b> 나눗셈의 몫';
     if (n === 4) return '힌트: 나누는 수 × 몫 + 나머지 = □';
@@ -202,6 +203,10 @@ function treasureHint(n){
   return isLast(n) ? '힌트: 숫자카드 2, 5, 7, 9로 만든 <b>가장 큰 곱</b>' : `힌트: 미션 <b>${ISL[n].mission}</b>의 답`;
 }
 function treasureIntro(n){
+  if (Store.sea === 'frac') return [
+    `보물상자 비밀번호는 분수야! 피자를 똑같이 <b>8조각</b>으로 잘랐어. <b>3조각</b>을 칠하면 전체의 몇 분의 몇일까?`,
+    `사탕 12개를 <b>3개씩</b> 묶었을 때 빨간 사탕 <b>9개</b>는 12의 몇 분의 몇일까? 분수가 비밀번호야!`,
+    `사탕 <b>12개의 2/3</b>은 몇 개일까? 그 수가 비밀번호야!`][n] || '';
   if (Store.sea === 'div'){
     if (isLast(n)) return `마지막 보물상자! 숫자카드 <b>2, 5, 7, 9</b>로 (세 자리 수)÷(한 자리 수)를 만들 때 <b>가장 큰 몫</b>이 비밀번호야.`;
     if (n === 4) return `□ ÷ 6 = 12 … 5에서 □는 얼마일까? <b>나누는 수 × 몫 + 나머지</b>로 구해 봐!`;
@@ -240,9 +245,10 @@ async function openTreasure(n){
   // 아직 안 연 상자: 왼쪽에 계산 공간(공책 보드), 오른쪽에 상자
   const side = !isl.treasure;
   let bd = null, ma = 0, mb = 0;
-  const DIVS = Store.sea === 'div';
+  const DIVS = Store.sea === 'div', FRACS = Store.sea === 'frac', FCODE = FRACS && I.code.includes('/');
   if (side){
-    if (DIVS){
+    if (FRACS) fracTreasureSide(n);
+    else if (DIVS){
       bd = new DivBoard({pen:true, note: isLast(n) ? '✏️ 숫자카드 2, 5, 7, 9로 나눗셈을 만들어 계산해 봐요' : '✏️ 미션 문제를 여기서 풀어 봐요'});
       const m = I.mission.match(/^(\d+) ÷ (\d+)$/); if (m){ [ma, mb] = [+m[1], +m[2]]; bd.setProblem(ma, mb); }
     } else {
@@ -250,7 +256,7 @@ async function openTreasure(n){
       if (!isLast(n)){ [ma, mb] = I.mission.split('×').map(t=>Number(t.trim())); bd.setProblem(ma, mb); }
     }
   }
-  const wrap = mk('ovbg'+(side?' side':''), null, null, `
+  const wrap = mk('ovbg'+(side?' side':'')+(FCODE?' frside':''), null, null, `
     <div class="chest"><div class="glow" id="glow"></div><div class="prize" id="prize">${I.prize}</div>
       <div class="lid" id="lid"></div>
       <div class="cbody"><div class="lock" id="lock">${I.code.split('').map((_,i)=>`<div id="l${i}"></div>`).join('')}</div></div>
@@ -268,10 +274,11 @@ async function openTreasure(n){
   say(treasureIntro(n));
   setCtrls();
   let v = '', wrong = 0;
-  const render = () => I.code.split('').forEach((_,i)=>$('l'+i).textContent = v[i] || '');
+  const render = () => I.code.split('').forEach((c,i)=>$('l'+i).textContent = v[i] || (c === '/' ? '/' : '')); render();   // 분수 비밀번호는 가운데 / 를 늘 보여 줌
   const mkEl = $('mk');
   // 두 번째로 틀리면 비밀번호 대신 미션을 같이 푼다 (정답 공개는 세 번째부터)
   const helpTogether = () => {
+    if (FRACS) return fracHelpTogether(n);
     if (DIVS) return divHelpTogether(n, bd);
     if (isLast(n)){ say(`같이 생각해 보자! 큰 숫자 <b>9</b>와 <b>7</b>을 <b>십의 자리</b>에 놓아 봐. 9□ × 7□에서 남은 <b>2</b>와 <b>5</b>는 어디에 둘까? 두 가지를 공책에 곱해서 더 큰 쪽이 비밀번호야.`); return; }
     const M = mulModel(ma, mb);
@@ -288,18 +295,34 @@ async function openTreasure(n){
   };
   const showCode = () => {
     isl.codeShown = true; Store.save();
+    if (FRACS){ say(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${fracCodeWhy(n)}`); return; }
     if (DIVS){ say(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${divCodeWhy(n)}`); if (bd && ma && wrong === 3){ abortAll(); bd.setProblem(ma, mb); bd.clearInk(); fire(bd.reveal(160)); } return; }
     say(`세 번이나 도전했어, 멋져! 비밀번호는 <b>${I.code}</b>. ${!isLast(n) ? `(${I.mission} = ${fmt(Number(I.code))}) 공책의 세로셈과 비교해 봐.` : '(92 × 75 = 6900)'}`);
     if (bd && !isLast(n) && wrong === 3){ abortAll(); bd.setProblem(ma, mb); bd.clearInk(); fire(bd.reveal(solutionStages(ma, mb).S, 160).then(()=>bd.unhl())); }
   };
-  await new Promise(res=>{
+  if (FCODE) await new Promise(res=>{
+    mkEl.className = 'frlock'; const fp = new FracPad(mkEl, {mini:true});
+    (async ()=>{
+      while (sg === SG){
+        const r = await fp.wait('분수를 써요'); if (sg !== SG) return;
+        v = `${r.n}/${r.d}`; render();
+        if (v === I.code){ res(); return; }
+        wrong++; SFX.wrong(); shake($('lock')); fp.mark(false);
+        if (wrong === 1) say(`앗, 아니야! 왼쪽 그림을 직접 만져 보며 다시 생각해 볼까?`);
+        else if (wrong === 2) helpTogether();
+        else showCode();
+        await waitFixed(INSTANT ? 0 : 500); if (sg !== SG) return; v = ''; render();
+      }
+    })();
+  });
+  else await new Promise(res=>{
     [1,2,3,4,5,6,7,8,9,0].forEach(d=>btn('', String(d), ()=>{
       if (v.length >= I.code.length) return; v += d; render();
       if (v.length === I.code.length){
         if (v === I.code){ res(); return; }
         wrong++; SFX.wrong(); shake($('lock'));
         setTimeout(()=>{ v = ''; render(); }, 500);
-        if (wrong === 1) say(isLast(n) ? `앗, 아니야! 숫자카드로 여러 가지를 만들어 공책에 계산해 볼까?` : `앗, 아니야! 미션 <b>${I.mission}</b>${J(I.mission,'을','를')} 공책에 계산해 볼까?`);
+        if (wrong === 1) say(FRACS ? `앗, 아니야! 왼쪽 그림을 직접 만져 보며 다시 생각해 볼까?` : isLast(n) ? `앗, 아니야! 숫자카드로 여러 가지를 만들어 공책에 계산해 볼까?` : `앗, 아니야! 미션 <b>${I.mission}</b>${J(I.mission,'을','를')} 공책에 계산해 볼까?`);
         else if (wrong === 2) helpTogether();
         else showCode();
       }
@@ -385,8 +408,8 @@ function askPin(onOk, opt={}){
 
 /* ---------- 부모님 화면 ---------- */
 // 나눗셈 바다 부모님 화면: 연습문제 풀이 기록 (Store.ev 'solve')
-function divSolveHtml(){
-  const L = Store.d.ev.filter(e=>e.ev === 'solve' && e.sea === 'div');
+function solveHtml(sea){
+  const L = Store.d.ev.filter(e=>e.ev === 'solve' && e.sea === sea);
   if (!L.length) return '<div class=ptip>섬의 연습문제를 풀면 기록이 쌓여요.</div>';
   const ok = L.filter(e=>e.r === 'ok').length, sol = L.filter(e=>e.help === 'sol').length;
   const mark = e => e.r === 'ok' ? '✅' : e.r === 'fix' ? '🔁' : '📖';
@@ -397,25 +420,26 @@ function divSolveHtml(){
 function openParent(){
   ovEl.innerHTML = '';
   const d = Store.d;
-  const DV = Store.sea === 'div';
+  const DV = Store.sea === 'div', FV = Store.sea === 'frac';
   const rows = SEAD().list.map(n=>{
     const I = ISL[n], s = Store.isl(n), ph = PHASES[n].map(([k])=>k);
+    if (isSoon(n)) return `<tr><td>${I.icon} ${I.name}</td><td style="text-align:left">🚧 준비 중</td><td>-</td></tr>`;
     const pr = s.practice ? `${s.practice.ok} / ${s.practice.total}` : '-';
     const cells = isLast(n) ? [['wp','문장제'],['blank','빈칸'],['cards','카드'],['est','어림']].map(([x,l])=>`${l} ${s[x]?'✅':'⬜'}`).join(' ') : `${s.lesson?'✅':'⬜'} 원리 · ${ph.includes('guided')?(s.guided?'✅':'⬜')+' 따라 풀기 · ':''}연습 ${pr}`;
     return `<tr><td>${dayOf(n)}일차 ${I.icon} ${I.name}</td><td style="text-align:left">${cells}</td><td>${s.treasure ? I.prize : '⬜'}</td></tr>`;
   }).join('');
   const mis = Object.entries(Store.mis()).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
   const maxM = mis.length ? mis[0][1] : 1;
-  const MN = DV ? DIV_MISTAKE_NAME : MISTAKE_NAME, MA = DV ? DIV_ADVICE : MISTAKE_ADVICE;
+  const MN = {mul:MISTAKE_NAME, div:DIV_MISTAKE_NAME, frac:FRAC_MISTAKE_NAME}[Store.sea], MA = {mul:MISTAKE_ADVICE, div:DIV_ADVICE, frac:FRAC_ADVICE}[Store.sea];
   const misHtml = mis.length ? mis.slice(0,3).map(([k,v],i)=>`<div style="margin:6px 0"><b>${i+1}. ${MN[k]}</b> ${v}회<span class=bar style="width:${Math.round(v/maxM*180)}px"></span><div class=ptip>→ ${MA[k]}</div></div>`).join('') : '<div class=ptip>아직 기록된 실수가 없어요.</div>';
   const t = d.times.filter(x=>x.ok);
   const avg = a => a.length ? Math.round(a.reduce((x,y)=>x+y.sec,0)/a.length) : null;
   const first = avg(t.slice(0,5)), last = avg(t.slice(-5));
   const timeHtml = t.length ? `<div>첫 5문제 평균 <b>${first}초</b> → 최근 5문제 평균 <b>${last}초</b> ${last<first?'🚀':''}</div><div class=ptip style="margin-top:6px">${d.times.slice(-8).reverse().map(x=>`${x.q} · ${x.sec}초 ${x.ok?'✅':'🔁'}`).join('<br>')}</div>` : '<div class=ptip>훈련 섬에서 문제를 풀면 걸린 시간이 기록돼요.</div>';
   const EX = ES(), eh = EX.hist.filter(h=>String(h.key||'').startsWith('div:') === DV).slice(-6).reverse(), noteN = EX.note.filter(x=>(x.sea || 'mul') === Store.sea).length;
-  const examHtml = (eh.length ? `<div class=ptip>${eh.map(h=>`${new Date(h.t).toLocaleDateString('ko-KR')} · ${h.title} — <b>${h.score}점</b> (${h.ok}/${h.n}, ${minsec(h.used)})`).join('<br>')}</div>` : '<div class=ptip>아직 본 시험이 없어요. 지도의 🗼 시험 등대에서 볼 수 있어요.</div>')
+  const examHtml = FV ? '<div class=ptip>분수 시험 등대는 준비 중이에요.</div>' : (eh.length ? `<div class=ptip>${eh.map(h=>`${new Date(h.t).toLocaleDateString('ko-KR')} · ${h.title} — <b>${h.score}점</b> (${h.ok}/${h.n}, ${minsec(h.used)})`).join('<br>')}</div>` : '<div class=ptip>아직 본 시험이 없어요. 지도의 🗼 시험 등대에서 볼 수 있어요.</div>')
     + `<div class=ptip style="margin-top:4px">오답 노트에 남은 문제: <b>${noteN}개</b></div>`;
-  const TIPS = DV ? PARENT_TIPS_DIV : PARENT_TIPS;
+  const TIPS = {mul:PARENT_TIPS, div:PARENT_TIPS_DIV, frac:PARENT_TIPS_FRAC}[Store.sea];
   const tips = SEAD().list.map(n=>`<div class=ptip><b>${ISL[n].icon} ${ISL[n].name}</b> — ${TIPS[n].join(' / ')}</div>`).join('');
   const p = mk('parent', null, null, `
     <button class="x" id="pX">✕</button>
@@ -423,15 +447,15 @@ function openParent(){
     <table><tr><th>섬</th><th>진행</th><th>보물</th></tr>${rows}</table>
     <div class="cols">
       <div><h4>자주 한 실수 Top 3</h4>${misHtml}</div>
-      <div><h4>${DV ? '연습문제 기록' : '훈련 섬 손풀이 시간'}</h4>${DV ? divSolveHtml() : timeHtml}</div>
+      <div><h4>${DV || FV ? '연습문제 기록' : '훈련 섬 손풀이 시간'}</h4>${DV || FV ? solveHtml(Store.sea) : timeHtml}</div>
     </div>
     <h4>🗼 시험 등대 기록</h4>${examHtml}
     <h4>섬별 "이렇게 물어봐 주세요"</h4>${tips}
     <div class="pbtns">
-      <button id="pUnlock">${d.unlockAll ? '🔓 섬 순서대로 열기로 되돌리기' : '🔓 모든 섬 바로 열기'} (두 바다)</button>
+      <button id="pUnlock">${d.unlockAll ? '🔓 섬 순서대로 열기로 되돌리기' : '🔓 모든 섬 바로 열기'} (모든 바다)</button>
       <button id="pName">✏️ 이름 바꾸기</button>
       <button id="pPin">🔑 비밀번호 바꾸기</button>
-      <button id="pReset">🗑 학습 기록 초기화 (두 바다 모두)</button>
+      <button id="pReset">🗑 학습 기록 초기화 (모든 바다)</button>
     </div>
     <div class=ptip style="margin-top:10px">기록은 이 아이패드의 이 브라우저 안에만 저장돼요. 다른 기기와는 공유되지 않아요.<br>
       부모님 비밀번호를 잊었을 때는 주소 끝에 <b>?pin=reset</b> 을 붙여 열면 다시 정할 수 있어요.</div>`, null, ovEl);
@@ -440,7 +464,7 @@ function openParent(){
   $('pX').onclick = ()=>{ ovEl.innerHTML = ''; openMap(); };
   $('pUnlock').onclick = ()=>{ d.unlockAll = !d.unlockAll; Store.save(); openParent(); };
   $('pName').onclick = ()=>{ const v = prompt('부르는 이름을 적어 주세요', NM()); if (v && v.trim()){ d.name = v.trim(); Store.save(); openParent(); } };
-  $('pReset').onclick = ()=>{ if (confirm('곱셈 바다와 나눗셈 바다의 학습 기록을 모두 지울까요? (이름은 그대로 남아요)')){ Store.reset(); openParent(); } };
+  $('pReset').onclick = ()=>{ if (confirm('곱셈·나눗셈·분수 바다의 학습 기록을 모두 지울까요? (이름은 그대로 남아요)')){ Store.reset(); openParent(); } };
 }
 
 /* ---------- 시작 ---------- */

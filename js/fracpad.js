@@ -9,7 +9,7 @@ class FracPad {
   constructor(parent, opts={}){
     this.v = {n:'', d:''}; this.focus = 'd'; this.locked = true; this.num = false; this.ph = opts.ph || '분수를 써요';
     this.max = 2;
-    const box = this.box = mk('fpad', null, null, `
+    const box = this.box = mk('fpad' + (opts.mini ? ' mini' : ''), null, null, `
       <div class="fdisp">
         <button class="fsw" title="위·아래 칸 바꾸기">⇅</button>
         <div class="ffrac"><button class="fcell num"></button><i class="fbar"></i><button class="fcell den"></button></div>

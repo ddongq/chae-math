@@ -461,3 +461,17 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .freq .tagn{color:#E5484D;font-weight:900} .freq .tagd{color:#3B7BD6;font-weight:900}
 .frscene .frchips{position:absolute;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:10px;z-index:3}
 .frscene .frchips .pill{padding:0 16px;min-width:0}
+/* 보물상자용 작은 분수 입력판 */
+.frlock{margin-top:10px}
+.fpad.mini{position:relative;width:420px}
+.fpad.mini .fdisp{position:relative;left:auto;top:auto;width:300px;height:112px;margin:0 auto}
+.fpad.mini .ffrac{left:56px;top:4px;width:100px;height:104px}
+.fpad.mini .fcell{width:100px;height:46px;font-size:34px;line-height:38px}
+.fpad.mini .fcell.den{top:56px}
+.fpad.mini .fbar{top:49px;width:112px}
+.fpad.mini .fsw{left:6px;top:31px;width:40px;height:46px}
+.fpad.mini .fread{left:166px;width:126px;height:104px;font-size:22px}
+.fpad.mini .fkeys{position:relative;left:auto;top:auto;width:420px;margin-top:10px;grid-template-columns:repeat(6,1fr);gap:8px}
+.fpad.mini .fkeys button{height:50px;font-size:26px;border-radius:14px}
+.fpad.mini .fkeys .ok{font-size:20px}
+.ovbg.side.frside .chest{transform:scale(.68);margin:-40px 0 -44px}

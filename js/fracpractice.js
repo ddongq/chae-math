@@ -551,3 +551,38 @@ function fracPhase(n, key){
   if (key === 'guided')   return safe(fracGuided)(n, ()=>openPhase(n, 'practice'));
   if (key === 'practice') return safe(fracPractice)(n, {onTreasure:()=>openPhase(n, 'treasure')});
 }
+
+/* ---------- 보물상자 보조 ---------- */
+// 왼쪽: 미션 그림 (아이가 직접 만져 볼 수 있음)
+function fracTreasureSide(n){
+  const L = FracScene.left(['피자 8조각 중 3조각을 칠해 봐', '12를 3개씩 묶으면 빨간 사탕 9개는?', '12의 2/3은 몇 개?'][n]);
+  screenEl.appendChild(L.pl);   // 보물상자 바탕 판 위에 보이게
+  const sg = SG, alive = () => sg === SG;
+  (async ()=>{
+    if (n === 0){ const P = FracScene.Shape(L.svg, 'pizza', 370, 300, 340); await P.cut(8); if (!alive()) return; P.tappable(true); P.onTap(i=>P.toggle(i)); }
+    else if (n === 1){ const C = FracScene.Candies(L.svg, 12, {x:60, y:90, w:620, red:firstK(9)}); await C.group(3); if (!alive()) return; C.tappable(true); C.onTap(i=>C.toggle(i)); }
+    else { const C = FracScene.Candies(L.svg, 12, {x:60, y:56, w:620}), B = FracScene.Baskets(L.svg, 3, {x:60, y:250, w:620}); await B.deal(C); if (!alive()) return; B.tappable(true); B.onTap(i=>B.toggle(i)); }
+  })();
+}
+function fracHelpTogether(n){
+  say([`같이 생각해 보자! 피자를 똑같이 <b>8</b>조각으로 나눴으니 분모는 <b>8</b>. 칠한 조각 수가 분자야.`,
+       `같이 생각해 보자! 3개씩 묶으면 전체는 <b>4묶음</b>, 빨간 사탕 9개는 <b>몇 묶음</b>일까? 묶음을 눌러 세어 봐.`,
+       `같이 생각해 보자! 12를 바구니 3개에 나누면 한 바구니에 <b>4개</b>. 바구니 <b>2개</b>를 눌러 세어 봐.`][n], 'think');
+}
+const fracCodeWhy = n => ['(전체 8조각 중 3조각 = 3/8)', '(전체 4묶음 중 3묶음 = 3/4)', '(12 ÷ 3 = 4, 4 × 2 = 8)'][n] || '';
+
+/* ---------- 부모님 화면 ---------- */
+const PARENT_TIPS_FRAC = {
+  0: ['피자를 다르게(크기가 다르게) 자르면 왜 분수라고 할 수 없을까?', '1/2과 1/3 중 왜 1/2 조각이 더 클까?'],
+  1: ['사탕 6개는 왜 12의 6/12이 아니라 2/4라고 했을까?', '같은 사탕을 6개씩 묶으면 분수가 어떻게 바뀔까?'],
+  2: ['12의 1/3을 알면 2/3은 어떻게 구할까?', '나눗셈 바다에서 배운 나눗셈이 어디에 쓰였을까?'],
+  3: ['준비 중'], 4: ['준비 중'], 5: ['준비 중'], 6: ['준비 중'],
+};
+const FRAC_ADVICE = {
+  swap:    '분자와 분모를 바꿔 썼어요. "아래는 똑같이 나눈 수, 위는 그중 가리킨 수"를 피자 섬 원리 장면으로 다시 보여 주세요. 읽을 때도 분모부터(4분의 3) 읽게 해 주세요.',
+  count:   '묶음 대신 사탕 개수로 셌어요. 사탕 묶음 섬 3번 장면("왜 분자가 6이 아닐까?")을 다시 보며, 끈으로 묶은 한 묶음이 한 조각이라는 점을 짚어 주세요.',
+  unequal: '똑같이 나누지 않은 것도 분수로 보았어요. 크기가 다른 조각으로 나눈 피자를 함께 보며 "공평한가?"를 물어봐 주세요.',
+  unit:    '단위분수 크기를 거꾸로 생각했어요. 같은 막대를 2명, 3명이 나눠 먹는 이야기로 "나눈 수가 많을수록 한 조각은 작다"를 확인해 주세요.',
+  part:    '분수만큼을 구할 때 한 묶음(1/분모)만 구하고 멈췄어요. "분모만큼 나누고, 분자만큼 가져오기" 두 단계를 소리 내어 말하게 해 주세요.',
+  other:   '그림을 보며 전체(분모)와 부분(분자)을 먼저 말로 확인하는 습관을 길러 주세요.',
+};
