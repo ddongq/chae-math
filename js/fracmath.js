@@ -64,7 +64,7 @@ const FRAC_SETS = {
     0: [fS('pizza',4,1,'read'), fS('bar',6,5,'read'), withText({kind:'equal', shape:'pizza', cuts:[{pieces:4,equal:false},{pieces:4,equal:true},{pieces:3,equal:false}]}),
         fS('bar',5,2,'paint'), fU(2,5), fS('pizza',5,3,'read'), fS('pizza',8,5,'paint'), fU(6,3)],
     1: [fG(12,4,8), fG(10,2,6), fG(15,5,10), fG(8,2,6,'paint'), fG(16,4,12), fG(18,6,6), fG(18,3,12,'paint'), fG(20,5,15)],
-    2: [fM(12,1,4), fM(15,2,3), fM(20,3,4), fM(20,2,5,'cm'), fM(18,5,6), fM(16,3,8), fM(12,5,6,'cm'), fM(10,4,5)],
+    2: [fM(12,1,4), fM(15,2,3), fM(20,3,4), fM(20,2,5,'cm'), fM(18,5,6), fM(18,2,3), fM(12,5,6,'cm'), fM(10,4,5)],
   },
 };
 

@@ -198,9 +198,9 @@ class Baskets extends Touch {
       for (let r=0;r<rounds;r++){
         await Promise.all(Array.from({length:k}, async (_,i)=>{
           const p = c[r*k+i]; if (!p) return;
-          await wait(i*75);
+          await wait(i*55);
           const to = this.slot(i, r), x0 = p.x, y0 = p.y;
-          await tw(290, q=>{ const e = ease(q); p.x = x0 + (to.x-x0)*e; p.y = y0 + (to.y-y0)*e - Math.sin(Math.PI*e)*60; candies.place(p); });
+          await tw(250, q=>{ const e = ease(q); p.x = x0 + (to.x-x0)*e; p.y = y0 + (to.y-y0)*e - Math.sin(Math.PI*e)*60; candies.place(p); });
           this.cnt[i]++; this.labels[i].textContent = `${this.cnt[i]}개`; SFX.tap();
         }));
       }
