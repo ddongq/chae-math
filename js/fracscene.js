@@ -29,6 +29,14 @@ function open(badge){
   return {pl, pr, svg:pl.firstChild, badge:bdg};
 }
 
+// 연습 화면: 오른쪽 패널(입력판)은 그대로 두고 왼쪽 그림 판만 새로
+function left(caption){
+  seed = 11; const old = screenEl.querySelector('.frscene'); if (old) old.remove();
+  const pl = mk('panel pL dvscene frscene', null, null, `<svg viewBox="0 0 740 565" width="740" height="565"></svg>${caption ? `<div class="frcap">${caption}</div>` : ''}`, null, screenEl);
+  screenEl.insertBefore(pl, screenEl.firstChild);
+  return {pl, svg:pl.querySelector('svg'), cap:pl.querySelector('.frcap')};
+}
+
 /* ---------- 터치 공통 ---------- */
 class Touch {
   constructor(svg){ this.svg = svg; this.g = el('g', {}, svg); this.items = []; this.sel = new Set(); this.can = false; this.busy = 0; this.fn = null; }
@@ -241,7 +249,7 @@ class Ruler extends Touch {
 }
 
 window.FracScene = {
-  open,
+  open, left,
   Shape:   function(svg, kind, cx, cy, size){ return new Shape(svg, kind, cx, cy, size); },
   Candies: function(svg, total, o){ return new Candies(svg, total, o); },
   Baskets: function(svg, k, o){ return new Baskets(svg, k, o); },
