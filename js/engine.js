@@ -150,7 +150,7 @@ const SEAS = ['mul', 'div', 'frac'];
 const MIS_KEYS = {
   mul: ['shift','carry','add','fact','zero','other'],
   div: ['rem','zero','sub','fact','down','other'],   // 나머지≥나누는 수 · 몫 가운데 0 빠뜨림 · 빼기 · 곱셈구구 · 내려쓰기 · 기타
-  frac:['swap','count','unequal','unit','part','other'],   // 분자·분모 바꿈 · 묶음 대신 개수 · 똑같지 않은 나누기 · 단위분수 비교 · 분수만큼 한 묶음만 · 기타
+  frac:['swap','count','unequal','unit','part','mixed','kind','compare','other'],   // 분자·분모 바꿈 · 묶음 대신 개수 · 똑같지 않은 나누기 · 단위분수 비교 · 분수만큼 한 묶음만 · 기타
 };
 const zeroMis = sea => Object.fromEntries(MIS_KEYS[sea].map(k=>[k, 0]));
 const Store = {
