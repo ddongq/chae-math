@@ -52,7 +52,7 @@ const SEA_DEF = {
   div: {name:'나눗셈 바다', title:'나눗셈 섬 탐험', ISL:ISL_DIV, PHASES:PHASES_DIV, list:[0,1,2,3,4,5,6,7], last:7, finalActs:['wp','blank','cards','est'],
         master:'나눗셈 마스터', crown:'나눗셈 별', what:'<b>(세 자리 수) ÷ (한 자리 수)</b> 나머지가 있는 나눗셈'},
   frac:{name:'분수 바다', title:'분수 섬 탐험', ISL:ISL_FRAC, PHASES:PHASES_FRAC, list:[0,1,2,3,4,5,6], last:6, finalActs:['wp','blank','cards','est'],
-        master:'분수 마스터', crown:'분수 왕관', what:'<b>분수</b>의 뜻부터 대분수·크기 비교까지'},
+        master:'분수 마스터', crown:'분수 왕관', what:'<b>분수</b>의 뜻·대분수·크기 비교 단원'},
 };
 const SEA_ICON = {mul:'✖️', div:'➗', frac:'🍕'};
 const isSoon = n => !!(ISL[n] && ISL[n].soon);
@@ -95,7 +95,7 @@ const currentIsland = () => { const L = openList(); for (const n of L) if (!Stor
 const dayOf = n => SEAD().list.indexOf(n) + 1;
 
 function resetScreen(){
-  SG++; abortAll(); clearTimers(); closeLesson(); setQ('');
+  SG++; abortAll(); clearTimers(); closeLesson(); setQ(''); if (typeof FQ_LOCK !== 'undefined') FQ_LOCK = false;
   screenEl.innerHTML = ''; fx.innerHTML = ''; ovEl.innerHTML = '';
   KEYPAD = null; $('bottom').classList.remove('wide'); $('tabs').className = ''; $('tabs').innerHTML = '';
   $('ctrls').innerHTML = '';
@@ -208,7 +208,7 @@ function treasureIntro(n){
     `보물상자 비밀번호는 분수야! 피자를 똑같이 <b>8조각</b>으로 잘랐어. <b>3조각</b>을 칠하면 전체의 몇 분의 몇일까?`,
     `사탕 12개를 <b>3개씩</b> 묶었을 때 빨간 사탕 <b>9개</b>는 12의 몇 분의 몇일까? 분수가 비밀번호야!`,
     `사탕 <b>12개의 ${frTxt(2, 3)}</b>는 몇 개일까? 그 수가 비밀번호야!`,
-    `비밀번호는 <b>1/4이 7개인 수</b>야! 가분수로 써 봐.`,
+    `비밀번호는 <b>${frTxt(1, 4)}이 7개인 수</b>야! 가분수로 써 봐.`,
     `비밀번호는 <b>11/4을 대분수로</b> 바꾼 수야! 자연수 칸부터 써.`.replace('11/4', frTxt(11, 4)),
     `<b>3과 ${frTxt(1, 5)}</b>과 <b>${frTxt(17, 5)}</b> 중 더 큰 수를 <b>가분수로</b> 쓰면 비밀번호야!`,
     `마지막 보물상자! 숫자카드 <b>2, 5, 7</b>로 만든 <b>가장 큰 대분수</b>가 비밀번호야.`][n] || '';
@@ -264,7 +264,7 @@ async function openTreasure(n){
   const wrap = mk('ovbg'+(side?' side':'')+(FCODE?' frside':''), null, null, `
     <div class="chest"><div class="glow" id="glow"></div><div class="prize" id="prize">${I.prize}</div>
       <div class="lid" id="lid"></div>
-      <div class="cbody"><div class="lock" id="lock">${I.code.split('').map((_,i)=>`<div id="l${i}"></div>`).join('')}</div></div>
+      <div class="cbody"><div class="lock" id="lock">${I.code.split('').map((c,i)=>`<div id="l${i}"${c === ' ' ? ' class=sp' : ''}></div>`).join('')}</div></div>
     </div>
     <div class="ovmsg" id="omsg">${isl.treasure ? `${I.prizeName} ${I.prize}` : '비밀번호를 입력해!'}</div>
     <div class="ovsub" id="osub">${isl.treasure ? '이미 연 보물상자야.' : treasureHint(n)}</div>
@@ -307,18 +307,19 @@ async function openTreasure(n){
   };
   if (FCODE) await new Promise(res=>{
     mkEl.className = 'frlock'; const fp = new FracPad(mkEl, {mini:true});
-    const mq = fracMissionQ(n);
+    const mq = fracMissionQ(n); let sames = 0;
     (async ()=>{
       while (sg === SG){
         const mt = typeof fracTarget === 'function' ? fracTarget(mq) : null;
         const r = await fp.wait(mt && mt.want === 'mixed' ? '자연수부터 써요' : '분모부터 써요', {mixed: n >= 4, start: mt && mt.want === 'mixed' ? 'w' : 'd'}); if (sg !== SG) return;
         const dg = fracJudge(mq, r);
         if (dg === 'ok'){ v = I.code; render(); res(); return; }
-        if (dg === 'same'){ fsay(fracSameMsg(mq, r, 1)); continue; }   // 값은 같음 → 틀렸다고 하지 않음
+        if (dg === 'same'){ fsay(fracSameMsg(mq, r, ++sames)); continue; }   // 값은 같음 → 틀렸다고 하지 않음
         wrong++; SFX.wrong(); shake($('lock')); fp.mark(false);
         if (wrong === 1) say(`앗, 아니야! 왼쪽 그림을 직접 만져 보며 다시 생각해 볼까?`);
         else if (wrong === 2) helpTogether();
         else showCode();
+        await waitFixed(INSTANT ? 0 : 600);   // 빨간 표시와 쓴 답을 잠깐 보여 줌
       }
     })().catch(()=>{});
   });
@@ -432,7 +433,7 @@ function openParent(){
     const I = ISL[n], s = Store.isl(n), ph = PHASES[n].map(([k])=>k);
     if (isSoon(n)) return `<tr><td>${I.icon} ${I.name}</td><td style="text-align:left">🚧 준비 중</td><td>-</td></tr>`;
     const pr = s.practice ? `${s.practice.ok} / ${s.practice.total}` : '-';
-    const cells = isLast(n) ? [['wp','문장제'],['blank','빈칸'],['cards','카드'],['est','어림']].map(([x,l])=>`${l} ${s[x]?'✅':'⬜'}`).join(' ') : `${s.lesson?'✅':'⬜'} 원리 · ${ph.includes('guided')?(s.guided?'✅':'⬜')+' 따라 풀기 · ':''}연습 ${pr}`;
+    const cells = isLast(n) ? [['wp','문장제'],['blank','빈칸'],['cards','카드'],['est', FV ? '수직선' : '어림']].map(([x,l])=>`${l} ${s[x]?'✅':'⬜'}`).join(' ') : `${s.lesson?'✅':'⬜'} 원리 · ${ph.includes('guided')?(s.guided?'✅':'⬜')+' 따라 풀기 · ':''}연습 ${pr}`;
     return `<tr><td>${dayOf(n)}일차 ${I.icon} ${I.name}</td><td style="text-align:left">${cells}</td><td>${s.treasure ? I.prize : '⬜'}</td></tr>`;
   }).join('');
   const mis = Object.entries(Store.mis()).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);

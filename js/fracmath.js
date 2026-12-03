@@ -108,7 +108,6 @@ const kindOf = (n, d) => n < d ? 'proper' : 'improper';
 const asMixed = (num, d) => ({w:Math.floor(num/d), n:num % d, d});
 // 글로 쓴 수: 대분수는 "2와 3/4", 가분수·진분수는 "7/4" (화면에서는 fsay가 위아래 분수로 바꿈)
 const mixTxt = x => x.w ? `${x.w}${fjo(x.w,'과','와')} ${x.n}/${x.d}` : `${x.n}/${x.d}`;
-const lastDigit = x => x.n;   // 조사는 마지막 소리(분자)를 따른다
 function fracTarget(q){
   if (q.kind === 'count') return q.want === 'mixed' ? {...asMixed(q.k, q.d), want:'mixed'} : {w:0, n:q.k, d:q.d, want:'improper'};
   if (q.kind === 'whole') return {w:0, n:q.w*q.d, d:q.d, want:'improper'};
@@ -157,7 +156,7 @@ Object.assign(FRAC_SETS.guided, {
   5: [fCmp(V(0,2,6), V(0,5,6)), fCmp(V(0,8,3), V(0,7,3)), fCmp(V(1,3,4), V(2,1,4))],
 });
 Object.assign(FRAC_SETS.practice, {
-  3: [fC(3,5), fK(7,4), fW(3,2), fC(5,8), fCl([[2,5],[7,5],[5,5],[4,5],[9,4],[1,3]]), fK(3,8), fC(6,9), fW(1,5)],
+  3: [fC(3,5), fK(9,4), fW(3,2), fC(5,8), fCl([[2,5],[7,5],[5,5],[4,5],[9,4],[1,3]]), fK(3,8), fC(6,9), fW(1,5)],
   4: [fTM(5,2), fTI(2,1,4), fTM(13,5), fTI(3,2,3), fC(3,8,'mixed'), fTM(17,6), fTI(1,5,6), fTM(8,3)],
   5: [fCmp(V(0,3,5), V(0,4,5)), fCmp(V(0,7,4), V(0,5,4)), fCmp(V(2,1,3), V(1,2,3)), fCmp(V(3,2,7), V(3,5,7)),
       fCmp(V(0,13,6), V(2,1,6)), fCmp(V(2,3,8), V(0,21,8)), fCmp(V(0,11,3), V(3,2,3)), fCmp(V(0,23,6), V(3,4,6))],
@@ -168,12 +167,12 @@ Object.assign(FRAC_GEN, {
   3(){
     const r = Math.random();
     if (r < .4){ let d, k; do { d = fri(2,8); k = fri(1, d*2); } while (d === 4 && k === 7); return fC(d, k); }
-    if (r < .7){ return fK(fri(1,9), fri(2,9)); }
+    if (r < .7){ let n, d; do { n = fri(1,9); d = fri(2,9); } while (n === 7 && d === 4); return fK(n, d); }
     return fW(fri(1,3), fri(2,6));
   },
   4(){
     if (Math.random() < .55){ let d, n; do { d = fri(2,8); n = fri(d+1, d*3); } while (n % d === 0 || (n === 11 && d === 4)); return fTM(n, d); }
-    const d = fri(2,8); return fTI(fri(1,3), fri(1,d-1), d);
+    let w, n, d; do { d = fri(2,8); w = fri(1,3); n = fri(1,d-1); } while (w === 2 && n === 3 && d === 4); return fTI(w, n, d);
   },
   5(){
     let a, b, d;
@@ -189,13 +188,13 @@ const FRAC_WP = [
   {icon:'🧶', story:'빨간 털실은 2와 3/8 m, 파란 털실은 21/8 m예요. 어느 털실이 더 길까요?', ans:{type:'cmp', opts:['빨간 털실','파란 털실','길이가 같아요'], ok:1}, why:'2와 3/8 = 19/8 이니까 21/8이 더 길어'},
 ];
 const FRAC_BLANK = [
-  {text:'□/7 < 4/7 에서 □에 들어갈 수 있는 가장 큰 자연수는?', ans:3, why:'분모가 같으면 분자가 작을수록 작아. 4보다 작은 가장 큰 수는 3!'},
-  {text:'3과 □/5 > 3과 3/5 에서 □에 들어갈 수 있는 수는? (□/5는 진분수)', ans:4, why:'자연수가 같으니 분자를 비교해. 3보다 크고 5보다 작은 수는 4!'},
-  {text:'□/6 = 2 에서 □는?', ans:12, why:'한 판이 6/6이니까 두 판은 12/6!'},
-  {text:'13/□ = 2와 3/5 에서 □는?', ans:5, why:'2와 3/5 = 2 × 5 + 3 = 13 → 13/5!'},
+  {text:'□/7 < 4/7 에서 □에 들어갈 수 있는 가장 큰 자연수는?', ans:3, mis:'compare', hint:'분모가 같으면 분자가 작을수록 작아. □는 4보다 작아야 해!', why:'분모가 같으면 분자가 작을수록 작아. 4보다 작은 가장 큰 수는 3!'},
+  {text:'3과 □/5 > 3과 3/5 에서 □에 들어갈 수 있는 수는? (□/5는 진분수)', ans:4, mis:'compare', hint:'자연수가 같으니 분자를 비교해. □는 분모 5보다 작아야 진분수야!', why:'자연수가 같으니 분자를 비교해. 3보다 크고 5보다 작은 수는 4!'},
+  {text:'□/6 = 2 에서 □는?', ans:12, mis:'mixed', hint:'한 판이 6/6이야. 두 판이면 1/6 조각이 몇 개일까?', why:'한 판이 6/6이니까 두 판은 12/6!'},
+  {text:'13/□ = 2와 3/5 에서 □는?', ans:5, mis:'mixed', hint:'대분수를 가분수로 바꿔도 분모는 그대로야. 오른쪽 대분수의 분모를 봐!', why:'2와 3/5 = 2 × 5 + 3 = 13 → 13/5!'},
 ];
 const FRAC_LINE = [
-  {d:4, max:2, k:7}, {d:3, max:2, k:5}, {d:5, max:3, k:12, mixed:true}, {d:2, max:3, k:5},
+  {d:4, max:2, k:7}, {d:3, max:2, k:5}, {d:4, max:3, k:10, mixed:true}, {d:2, max:3, k:5},
 ];
 function bestMixed(cards, goal){
   let best = null;

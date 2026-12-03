@@ -500,3 +500,4 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .fpad.mini.mixed .fcell.whl{left:52px;top:10px;width:52px;height:92px;font-size:38px;line-height:84px}
 .fpad.mini.mixed .ffrac{left:112px}
 .fpad.mini.mixed .fread{left:220px;width:76px;font-size:16px}
+.lock div.sp{width:12px;background:none}
