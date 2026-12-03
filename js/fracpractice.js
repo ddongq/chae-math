@@ -566,6 +566,81 @@ FRAC_LESSON[4] = [
   },
 ];
 
+/* ---------- 섬 5 · 크기 비교 섬 ---------- */
+// 두 값을 같은 길이 막대로 위아래에 (라벨은 왼쪽)
+async function fcmpScene(svg, a, b){
+  const va = fracValue(a), vb = fracValue(b), units = Math.max(1, Math.ceil(Math.max(va.num, vb.num) / a.d));
+  const A = FracScene.FracBars(svg, va.num, a.d, units, {x:180, y:200, w:520}), B = FracScene.FracBars(svg, vb.num, b.d, units, {x:180, y:380, w:520});
+  svgVal(svg, 92, 200, a); svgVal(svg, 92, 380, b);
+  await Promise.all([A.draw(), B.draw()]);
+  return {A, B, va, vb};
+}
+// 부등호 고르기 (보기 줄은 그림 판 아래)
+async function fsym(alive, where, q, lim, why){
+  const ans = cmpAns(q); let t = 0;
+  while (alive()){
+    fnow({wait:'opt', ans});
+    const v = await fchips(where, ['>', '=', '<'], x=>x); fdone(); if (!alive()) return null;
+    if (v === ans){ SFX.right(); return {ok:true, tries:t, first:t ? 'compare' : null}; }
+    t++; SFX.wrong();
+    if (t >= lim){ fsay(`${why || fracWrongMsg('compare')}<br>정답은 <b>${mixTxt(q.a)} ${ans} ${mixTxt(q.b)}</b>!`, 'comfort'); await fwait(1800); return {ok:false, tries:t, first:'compare'}; }
+    fsay(why || fracWrongMsg('compare'), 'comfort'); await fwait(500); if (!alive()) return null;
+  }
+  return null;
+}
+const CMP = (a, b) => ({kind:'cmp', a, b});
+FRAC_LESSON[5] = [
+  // 1. 진분수끼리
+  async c => {
+    const q = CMP(V(0,3,5), V(0,4,5)); c.cap('3/5와 4/5 중 어느 것이 더 클까요?');
+    const S = await fcmpScene(c.svg, q.a, q.b); if (!c.alive()) return;
+    fsay('같은 초콜릿 막대를 똑같이 5로 나눴어. <b>더 긴 쪽</b>을 눌러 봐!', 'think');
+    await fchoose(c.alive, [S.A, S.B], 1, ()=> '칠한 길이를 비교해 봐!'); if (!c.alive()) return;
+    fsay('그럼 ○ 안에 들어갈 기호는? 아래에서 골라 봐.', 'think');
+    await fsym(c.alive, c.S.pl, q, 2); if (!c.alive()) return;
+    c.show(`<div class=mid>${frHtml(3, 5)} &lt; ${frHtml(4, 5)}</div><div class=sm>분모가 같으면<br><b>분자가 큰 쪽</b>이 더 커요.</div>`);
+    fsay('분모가 같으면 한 조각의 크기가 같아. 그러니까 <b>분자가 큰 쪽</b>이 더 커!', 'explain');
+  },
+  // 2. 가분수끼리
+  async c => {
+    const q = CMP(V(0,9,4), V(0,7,4)); c.cap('9/4와 7/4를 비교해요');
+    await fcmpScene(c.svg, q.a, q.b); if (!c.alive()) return;
+    fsay('가분수도 똑같아! 9/4와 7/4, 어느 것이 클까? 기호를 골라 봐.', 'think');
+    await fsym(c.alive, c.S.pl, q, 2); if (!c.alive()) return;
+    fsay('9/4 &gt; 7/4! 가분수도 분모가 같으면 <b>분자가 큰 쪽</b>이 커.', 'explain');
+  },
+  // 3. 대분수끼리: 자연수부터
+  async c => {
+    const q = CMP(V(2,1,3), V(1,2,3)); c.cap('2와 1/3, 1과 2/3을 비교해요');
+    await fcmpScene(c.svg, q.a, q.b); if (!c.alive()) return;
+    fsay('대분수는 <b>자연수</b>부터 봐! 2와 1/3과 1과 2/3, 어느 것이 클까?', 'think');
+    await fsym(c.alive, c.S.pl, q, 2, '자연수가 <b>큰 쪽</b>이 커. 분자가 커도 자연수가 작으면 작아!'); if (!c.alive()) return;
+    const q2 = CMP(V(2,1,5), V(2,3,5));
+    c.cap('2와 1/5, 2와 3/5를 비교해요'); fsay('그럼 자연수가 <b>같을 때</b>는? 2와 1/5과 2와 3/5!', 'think');
+    await fsym(c.alive, c.S.pl, q2, 2, '자연수가 같으면 <b>분자</b>를 비교해!'); if (!c.alive()) return;
+    c.show(`<div class=sm><b>대분수 비교</b><br>① 자연수가 큰 쪽이 커요<br>② 자연수가 같으면 분자가 큰 쪽이 커요</div>`);
+    fsay('대분수는 ① <b>자연수</b>가 큰 쪽, ② 자연수가 같으면 <b>분자</b>가 큰 쪽이 커!', 'explain');
+  },
+  // 4. 가분수와 대분수
+  async c => {
+    const q = CMP(V(0,13,5), V(2,4,5)); c.cap('13/5와 2와 4/5를 비교해요');
+    await fcmpScene(c.svg, q.a, q.b); if (!c.alive()) return;
+    fsay('모양이 다르면 <b>한쪽으로 바꿔서</b> 비교해. 2와 4/5를 가분수로 바꾸면?', 'think');
+    await c.askFrac({kind:'toImproper', w:2, n:4, d:5}, {mixedPad:true}); if (!c.alive()) return;
+    fsay('2와 4/5 = 14/5! 그럼 13/5와 14/5, 기호는?', 'think');
+    await fsym(c.alive, c.S.pl, q, 2); if (!c.alive()) return;
+    c.show(`<div class=mid>${frHtml(13, 5)} &lt; 2와 ${frHtml(4, 5)}</div><div class=sm>2와 4/5 = 14/5 → 13 &lt; 14</div>`);
+    fsay('2와 4/5를 14/5로 바꿔 보니 <b>13/5 &lt; 14/5</b>야. 모양이 다르면 같은 모양으로 바꿔서 비교해!', 'explain');
+  },
+  // 5. 정리
+  async c => {
+    c.cap('정리!');
+    await fcmpScene(c.svg, V(0,7,4), V(1,1,4)); if (!c.alive()) return;
+    c.show(`<div class=sm><b>분모가 같은 분수 비교</b><br>진분수·가분수: 분자가 큰 쪽<br>대분수: 자연수 먼저, 같으면 분자<br>모양이 다르면: 한쪽으로 바꿔서</div>`);
+    fsay('정리! 분모가 같으면 <b>분자</b>, 대분수는 <b>자연수 먼저</b>, 모양이 다르면 <b>바꿔서</b> 비교해. 7/4 = 1과 3/4이야!', 'explain');
+  },
+];
+
 /* ---------- 문제 한 개 진행 (연습 · 따라 풀기) ---------- */
 // u = {svg, cap, pad, alive, lim, guided}. 돌려줌 {ok, tries, first}
 const FRAC_ITEM = {};
@@ -746,6 +821,17 @@ FRAC_ITEM.toImproper = async (q, u) => {
   await fsplitAll(u.alive, P, q.d, q.w); if (!u.alive()) return null;
   fsay(u.guided ? `1/${q.d} 조각이 모두 몇 개야? ${q.w} × ${q.d} + ${q.n}! 가분수로 써 봐.` : '가분수로 써 봐.', 'think');
   return fpad(u.alive, u.pad, q, {lim:u.lim, mixedPad:true});
+};
+FRAC_ITEM.cmp = async (q, u) => {
+  fsetQ(q.text);
+  const S = await fcmpScene(u.svg, q.a, q.b); if (!u.alive()) return null;
+  const ans = cmpAns(q);
+  if (u.guided && ans !== '='){
+    fsay('어느 막대가 더 길까? 긴 쪽을 눌러 봐!', 'think');
+    await fchoose(u.alive, [S.A, S.B], ans === '>' ? 0 : 1, ()=> '칠한 길이를 비교해 봐!'); if (!u.alive()) return null;
+  }
+  fsay(u.guided ? (q.a.w || q.b.w ? '대분수는 자연수부터! 모양이 다르면 바꿔서 비교해. 기호를 골라 봐.' : '분모가 같으면 분자를 비교해! 기호를 골라 봐.') : '○ 안에 들어갈 기호를 골라 봐.', 'think');
+  return fsym(u.alive, u.svg.parentNode, q, u.lim);
 };
 const fracItem = (q, u) => { u.pad.clear(); return FRAC_ITEM[q.kind](q, u); };
 

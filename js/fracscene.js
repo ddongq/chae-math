@@ -56,7 +56,7 @@ class Touch {
 
 /* ---------- 피자 · 초콜릿 막대 ---------- */
 class Shape extends Touch {
-  constructor(svg, kind, cx, cy, size){
+  constructor(svg, kind, cx, cy, size, hh){
     super(svg); this.kind = kind; this.cx = cx; this.cy = cy; this.size = size; this.n = 0;
     const g = this.g;
     if (kind === 'pizza'){
@@ -66,7 +66,7 @@ class Shape extends Touch {
       el('path', {d:wobblyCircle(cx, cy, r-14, 1.4), fill:'#FFE08A', stroke:'#D9A23A', 'stroke-width':1.6}, g);
       for (let k=0;k<9;k++){ const a = rr()*6.28, d = (r-40)*Math.sqrt(rr()); el('circle', {cx:cx+Math.cos(a)*d, cy:cy+Math.sin(a)*d, r:7+rr()*3, fill:'#F2A65A', opacity:.55}, g); }
     } else {
-      const w = this.w = size, h = this.h = Math.round(size*.34); this.x0 = cx - w/2; this.y0 = cy - h/2;
+      const w = this.w = size, h = this.h = hh || Math.round(size*.34); this.x0 = cx - w/2; this.y0 = cy - h/2;
       el('rect', {x:this.x0+4, y:this.y0+8, width:w, height:h, rx:12, fill:'rgba(107,74,46,.12)'}, g);
       el('rect', {x:this.x0, y:this.y0, width:w, height:h, rx:12, fill:'#9A6440', stroke:INK, 'stroke-width':2.6}, g);
       el('rect', {x:this.x0+8, y:this.y0+8, width:w-16, height:10, rx:5, fill:'#B98258', opacity:.7}, g);
@@ -301,7 +301,7 @@ class Loose extends Touch {
 class FracBars extends Touch {
   constructor(svg, num, d, units, o={}){
     super(svg); const x = o.x ?? 120, y = o.y ?? 200, w = o.w ?? 580, gap = 10, uw = (w - gap*(units-1)) / units;
-    this.shapes = Array.from({length:units}, (_,u)=>new Shape(svg, 'bar', x + u*(uw+gap) + uw/2, y, uw));
+    this.shapes = Array.from({length:units}, (_,u)=>new Shape(svg, 'bar', x + u*(uw+gap) + uw/2, y, uw, o.h ?? 74));   // 값이 달라도 막대 높이는 같게
     const h = this.shapes[0].h;
     this.glow = el('rect', {x:x-6, y:y-h/2-6, width:w+12, height:h+12, rx:16, fill:'none', stroke:'#FFC93C', 'stroke-width':7, opacity:0}, this.g);
     const hit = el('rect', {x:x-6, y:y-h/2-10, width:w+12, height:h+20, fill:'transparent', 'pointer-events':'all'}, this.g);
