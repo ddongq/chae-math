@@ -14,7 +14,8 @@ const iya = n => fjo(n, '이야', '야');
 // 분수 바다의 말: 글 속 n/d를 위아래로 쌓은 분수로 바꿔 보여 줌
 const fsay = (h, f) => say(String(h).replace(/(\d+)\/(\d+)/g, (m, a, b)=>frTxt(a, b)), f);
 // 문제 줄도 n/d를 위아래 분수로
-const fsetQ = (h, tag) => setQ(String(h || '').replace(/(\d+)\/(\d+)/g, (m, a, b)=>frTxt(a, b)), tag);
+let FQ_LOCK = false;   // 보물섬 문장제처럼 문제 줄에 이야기를 고정해 둘 때
+const fsetQ = (h, tag) => { if (!FQ_LOCK) setQ(String(h || '').replace(/(\d+)\/(\d+)/g, (m, a, b)=>frTxt(a, b)), tag); };
 const range = (a, b) => Array.from({length:b-a+1}, (_,i)=>a+i);
 const firstK = k => range(0, k-1);
 
@@ -24,6 +25,11 @@ const isValQ = q => VAL_KINDS.has(q.kind);
 // 어떤 문제든 입력한 답을 판정 (보물상자도 씀)
 const fracJudge = (q, v) => isValQ(q) ? fracValDiagnose(q, v) : fracDiagnose(q, v);
 const formName = want => want === 'mixed' ? '대분수' : '가분수';
+// 값은 같은 답에 하는 말 (연습·보물상자 공용): 분모가 다르면 분모를, 모양이 다르면 모양을 말해 줌
+function fracSameMsg(q, v, sames){
+  if (isValQ(q)){ const t = fracTarget(q); if (v && v.d !== t.d && sames < 2) return `맞는 말이야! 그런데 한 판을 <b>${t.d}조각</b>으로 나눴으니까 분모를 <b>${t.d}</b>로 써 볼까?`; }
+  return fracWrongMsg(sames >= 2 ? 'same2' : 'same', q);
+}
 // SVG 안의 대분수·가분수 라벨
 function svgVal(svg, x, y, v){
   if (v.w){ const t = FracScene.el('text', {x:x-22, y:y+14, 'text-anchor':'middle', 'font-size':40, 'font-weight':900, fill:FracScene.INK}, svg); t.textContent = v.w; svgFrac(svg, x+12, y, v.n, v.d); }
@@ -111,7 +117,7 @@ async function fpad(alive, pad, q, o={}){
     fdone(); if (!alive()) return null;
     const type = isNum ? amountDiagnose(q, v.v) : fracJudge(q, v);
     if (type === 'ok'){ pad.mark(true); SFX.right(); return {ok:true, tries, first}; }
-    if (type === 'same'){ ++sames; fsay(isVal && v.d !== e.d && sames < 2 ? `맞는 말이야! 그런데 한 판을 <b>${e.d}조각</b>으로 나눴으니까 분모를 <b>${e.d}</b>로 써 볼까?` : fracWrongMsg(sames >= 2 ? 'same2' : 'same', q), 'think'); await fwait(600); continue; }   // 값은 맞음 → 틀렸다고 하지 않음
+    if (type === 'same'){ fsay(fracSameMsg(q, v, ++sames), 'think'); await fwait(600); continue; }   // 값은 맞음 → 틀렸다고 하지 않음
     tries++; if (!first) first = type; pad.mark(false); SFX.wrong();
     if (o.onWrong) o.onWrong(type, tries);
     if (tries >= lim){
@@ -902,39 +908,182 @@ async function fracPractice(isl, opts={}){
 
 /* ---------- 분수 바다 단계 연결 ---------- */
 function fracPhase(n, key){
+  FQ_LOCK = false;
   if (key === 'lesson')   return safe(fracLesson)(n, ()=>openPhase(n, 'guided'));
   if (key === 'guided')   return safe(fracGuided)(n, ()=>openPhase(n, 'practice'));
   if (key === 'practice') return safe(fracPractice)(n, {onTreasure:()=>openPhase(n, 'treasure')});
+  if (key === 'wp')    return safe(fracWordProblems)(()=>openPhase(n, 'blank'));
+  if (key === 'blank') return safe(fracBlanks)(()=>openPhase(n, 'cards'));
+  if (key === 'cards') return safe(fracCards)(()=>openPhase(n, 'est'));
+  if (key === 'est')   return safe(fracLine)(()=>openPhase(n, 'treasure'));
+}
+
+/* ---------- 섬 6 · 분수 보물섬: 문장제 · 빈칸 추리 · 숫자카드 · 수직선 ---------- */
+const FRAC_APPLY_NAME = {wp:'📖 문장제', blank:'🔍 빈칸 추리', cards:'🃏 숫자카드', est:'📏 수직선'};
+function fracApplyDone(key, onDone){
+  FQ_LOCK = false; Store.mark(6, key); SFX.fanfare(); confetti(30, 1220);
+  fsay(`<b>${FRAC_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n} 대장님!`, 'praise');
+  setCtrls(btn('pill nudge', '다음 활동 ▶', ()=>{ setCtrls(); onDone && onDone(); }));
+}
+function fracApplyStart(){ const sg = ++SG, alive = () => sg === SG; clearTimers(); setCtrls(); const B = fracBoard(); return {alive, B}; }
+async function fracWordProblems(onDone){
+  const {alive, B} = fracApplyStart(), prog = progDots(B.pr, FRAC_WP.length), res = [];
+  for (let i=0;i<FRAC_WP.length;i++){
+    const w = FRAC_WP[i]; setProg(prog, res, i); B.st.innerHTML = `📖 문장제 ${i+1} / ${FRAC_WP.length}`;
+    FQ_LOCK = false; fsetQ(`${w.icon} ${w.story}`, '문장제'); FQ_LOCK = true;
+    const L = FracScene.left(); B.pad.clear(); let r;
+    const u = {svg:L.svg, pad:B.pad, alive, lim:3, mixedPad:true};
+    if (w.ans.type === 'num') r = await FRAC_ITEM.amount({kind:'amount', total:20, n:3, d:4, unit:'cm'}, u);
+    else if (w.ans.type === 'frac'){
+      const q = {kind:'frac', w:w.ans.w, n:w.ans.n, d:w.ans.d, want:w.ans.want}, num = fracValue(q).num, cnt = Math.ceil(num / q.d);
+      if (q.d === 6){ const P = FracScene.Pizzas(L.svg, cnt, q.d, {x:40, y:290, w:660, size:200}); await P.cutAll(); if (!alive()) return; P.fill(num); }
+      else { const Bx = FracScene.FracBars(L.svg, num, q.d, cnt, {x:120, y:280, w:560}); await Bx.draw(); if (!alive()) return; FracScene.el('text', {x:400, y:370, 'text-anchor':'middle', 'font-size':24, 'font-weight':900, fill:FracScene.INK}, L.svg).textContent = '한 칸 = 1/5 L · 한 막대 = 1 L'; }
+      fsay(`이야기를 읽고 <b>${formName(q.want)}</b>로 써 봐.`, 'think');
+      r = await fpad(alive, B.pad, q, {lim:3, mixedPad:true});
+    } else {
+      const q = CMP(V(2,3,8), V(0,21,8)); await fcmpScene(L.svg, q.a, q.b); if (!alive()) return;
+      fsay('어느 털실이 더 길까? 막대를 보고 골라 봐.', 'think');
+      const ok = await fask(alive, w.ans.opts, w.ans.opts[w.ans.ok], ()=> '2와 3/8을 가분수로 바꾸면 19/8이야. 21/8과 비교해 봐!', String, L.pl);
+      r = ok === null ? null : {ok:!!ok, tries:ok ? 0 : 1, first:ok ? null : 'compare'};
+    }
+    if (!alive() || !r) return;
+    if (r.first && r.first !== 'same') Store.mistake(r.first);
+    res[i] = r.ok ? (r.tries ? 'fix' : 'ok') : 'no'; setProg(prog, res, -1);
+    fsay(`${r.ok ? praise() : '괜찮아!'} ${w.why}`, r.ok ? 'praise' : 'comfort');
+    await fnext(alive, i < FRAC_WP.length-1 ? '다음 문제 ▶' : '다 했어 ▶'); if (!alive()) return;
+  }
+  fracApplyDone('wp', onDone);
+}
+async function fracBlanks(onDone){
+  const {alive, B} = fracApplyStart(), prog = progDots(B.pr, FRAC_BLANK.length), res = [];
+  for (let i=0;i<FRAC_BLANK.length;i++){
+    const b = FRAC_BLANK[i]; setProg(prog, res, i); B.st.innerHTML = `🔍 빈칸 추리 ${i+1} / ${FRAC_BLANK.length}`;
+    fsetQ(b.text, '빈칸');
+    const L = FracScene.left(), t = FracScene.el('text', {x:370, y:290, 'text-anchor':'middle', 'font-size':56, 'font-weight':900, fill:FracScene.INK}, L.svg);
+    t.textContent = b.text.split(' 에서')[0];
+    fsay('□에 들어갈 수를 찾아 써 봐!', 'think');
+    const r = await fnum(alive, B.pad, b.ans, ()=> b.why.split('!')[0] + '!', 2, '□는?'); if (!alive() || r === null) return;
+    if (!r) Store.mistake('compare');
+    res[i] = r ? 'ok' : 'no'; setProg(prog, res, -1);
+    fsay(`${r ? praise() + ' ' : ''}${b.why}`, r ? 'praise' : 'explain');
+    await fnext(alive, i < FRAC_BLANK.length-1 ? '다음 문제 ▶' : '다 했어 ▶'); if (!alive()) return;
+  }
+  fracApplyDone('blank', onDone);
+}
+// 숫자카드 3장을 눌러 [자연수][분자/분모] 자리에 차례로 놓기
+async function fracCards(onDone){
+  const {alive, B} = fracApplyStart(); B.pad.clear();
+  for (let i=0;i<FRAC_CARDS.length;i++){
+    const R = FRAC_CARDS[i], goal = R.goal === 'max' ? '가장 큰' : '가장 작은';
+    B.st.innerHTML = `🃏 숫자카드 ${i+1} / ${FRAC_CARDS.length}`;
+    fsetQ(`숫자카드 ${R.cards.join(', ')}를 한 번씩 써서 ${goal} 대분수 만들기`, '카드');
+    const L = FracScene.left(), INK = FracScene.INK, svg = L.svg;
+    // 자리: 자연수 · 분자 · 분모
+    const slots = [{x:300, y:300, w:96, h:130}, {x:430, y:230, w:84, h:96}, {x:430, y:370, w:84, h:96}];
+    slots.forEach(sl=>FracScene.el('rect', {x:sl.x-sl.w/2, y:sl.y-sl.h/2, width:sl.w, height:sl.h, rx:14, fill:'#FFF6E0', stroke:'#C9A04A', 'stroke-width':3, 'stroke-dasharray':'8 6'}, svg));
+    FracScene.el('path', {d:'M380 300 H480', stroke:INK, 'stroke-width':5, 'stroke-linecap':'round'}, svg);
+    [['자연수', 300, 390], ['분자', 530, 236], ['분모', 530, 376]].forEach(([t, x, y])=>{ const e = FracScene.el('text', {x, y, 'text-anchor':'middle', 'font-size':20, 'font-weight':800, fill:'#9A6A3A'}, svg); e.textContent = t; });
+    let tries = 0;
+    while (alive()){
+      const cards = R.cards.map((v, k)=>{
+        const x = 200 + k*170, y = 90, g = FracScene.el('g', {transform:`translate(${x},${y})`}, svg);
+        FracScene.el('rect', {x:-44, y:-56, width:88, height:112, rx:14, fill:'#FFFDF7', stroke:INK, 'stroke-width':3}, g);
+        const t = FracScene.el('text', {x:0, y:18, 'text-anchor':'middle', 'font-size':52, 'font-weight':900, fill:INK}, g); t.textContent = v;
+        return {v, g, x, y, used:false};
+      });
+      const placed = [];
+      const T = {sel:new Set(), busy:0, _tap(k){ const c = cards[k]; if (!c || c.used || placed.length >= 3) return;
+        c.used = true; this.sel.add(k); const sl = slots[placed.length]; placed.push(c.v); SFX.tap();
+        FracScene.tw(260, q=>c.g.setAttribute('transform', `translate(${c.x + (sl.x-c.x)*q},${c.y + (sl.y-c.y)*q}) scale(${1 - .15*q})`)); }};
+      cards.forEach((c, k)=>{ c.g.style.cursor = 'pointer'; c.g.addEventListener('pointerdown', e=>{ e.preventDefault(); T._tap(k); }); });
+      const order = [R.ans.w, R.ans.n, R.ans.d].map(v=>R.cards.indexOf(v));
+      fsay(`카드를 눌러 <b>자연수 → 분자 → 분모</b> 차례로 놓아 봐. ${goal} 대분수를 만들어!`, 'think');
+      fnow({wait:'tap', obj:T, want:order, doneLabel:'✔ 다 만들었어'});
+      const act = await new Promise(res=>setCtrls(btn('pill nudge', '✔ 다 만들었어', ()=>{ if (placed.length < 3){ fsay('카드 3장을 모두 놓아 줘!', 'comfort'); return; } setCtrls(); res('done'); }), keep(btn('pill w sm', '↺ 다시', ()=>{ cards.forEach(c=>c.g.remove()); res('again'); })) ));
+      fdone(); if (!alive()) return;
+      if (act === 'again') continue;
+      if (placed.length === 3 && cards.every(c=>c.used) && placed.join() === [R.ans.w, R.ans.n, R.ans.d].join()){ SFX.right(); fsay(`${praise()} ${goal} 대분수는 <b>${mixTxt(R.ans)}</b>!`, 'praise'); break; }
+      tries++; SFX.wrong();
+      const [w, n, d] = placed, msg = n >= d ? '대분수의 분수 부분은 <b>진분수</b>여야 해. 분자가 분모보다 작아야 하지!'
+        : R.goal === 'max' ? '더 큰 수를 만들 수 있어! <b>가장 큰 카드</b>를 자연수에 놓아 봐.' : '더 작은 수를 만들 수 있어! <b>가장 작은 카드</b>를 자연수에 놓아 봐.';
+      if (tries >= 2){ fsay(`${msg}<br>정답은 <b>${mixTxt(R.ans)}</b>!`, 'comfort'); Store.mistake('compare'); await fwait(1800); break; }
+      fsay(msg, 'comfort'); await fwait(900); if (!alive()) return;
+      cards.forEach(c=>c.g.remove());
+    }
+    await fnext(alive, i < FRAC_CARDS.length-1 ? '다음 문제 ▶' : '다 했어 ▶'); if (!alive()) return;
+  }
+  fracApplyDone('cards', onDone);
+}
+async function fracLine(onDone){
+  const {alive, B} = fracApplyStart(), prog = progDots(B.pr, FRAC_LINE.length), res = []; B.pad.clear();
+  for (let i=0;i<FRAC_LINE.length;i++){
+    const l = FRAC_LINE[i], v = l.mixed ? asMixed(l.k, l.d) : {w:0, n:l.k, d:l.d};
+    setProg(prog, res, i); B.st.innerHTML = `📏 수직선 ${i+1} / ${FRAC_LINE.length}`;
+    fsetQ(`${mixTxt(v)}${fjo(v.n,'은','는')} 수직선의 어디일까?`, '수직선');
+    const L = FracScene.left(), NL = FracScene.NumberLine(L.svg, l.max, l.d, {x:80, y:300, w:580});
+    svgVal(L.svg, 370, 130, v);
+    fsay(`작은 눈금 한 칸은 <b>1/${l.d}</b>이야. ${mixTxt(v)}의 자리를 눌러 봐!`, 'think');
+    let t = 0, ok = false;
+    while (alive()){
+      fnow({wait:'tap', obj:NL, want:[l.k], pick:true});
+      const k = await new Promise(rs=>{ NL.tappable(true); NL.onTap(x=>{ NL.tappable(false); rs(x); }); }); fdone(); if (!alive()) return;
+      NL.setSelected([k]);
+      if (k === l.k){ SFX.right(); ok = t === 0; break; }
+      t++; SFX.wrong();
+      if (t >= 2){ NL.setSelected([l.k]); fsay(`0에서부터 1/${l.d} 눈금을 <b>${l.k}칸</b> 가면 돼!`, 'comfort'); Store.mistake('other'); await fwait(1600); break; }
+      fsay(`눈금 한 칸이 1/${l.d}이야. 0에서부터 몇 칸 가야 할까? ${l.mixed ? `${v.w}을 지나서 ${v.n}칸 더!` : ''}`, 'comfort'); await fwait(500); if (!alive()) return;
+    }
+    res[i] = ok ? 'ok' : t < 2 ? 'fix' : 'no'; setProg(prog, res, -1);
+    fsay(`${ok || t < 2 ? praise() : '괜찮아!'} ${mixTxt(v)}${fjo(v.n,'은','는')} 1/${l.d}이 <b>${l.k}개</b>인 자리야.`, 'praise');
+    await fnext(alive, i < FRAC_LINE.length-1 ? '다음 문제 ▶' : '다 했어 ▶'); if (!alive()) return;
+  }
+  fracApplyDone('est', onDone);
 }
 
 /* ---------- 보물상자 보조 ---------- */
 // 왼쪽: 미션 그림 (아이가 직접 만져 볼 수 있음)
 function fracTreasureSide(n){
   const L = FracScene.left();
-  fsetQ(['피자 8조각 중 3조각을 칠하면 전체의 몇 분의 몇?', '12를 3개씩 묶으면 빨간 사탕 9개는 12의 몇 분의 몇?', `12의 ${frTxt(2, 3)}는 몇 개?`][n], '미션');
+  fsetQ(['피자 8조각 중 3조각을 칠하면 전체의 몇 분의 몇?', '12를 3개씩 묶으면 빨간 사탕 9개는 12의 몇 분의 몇?', `12의 ${frTxt(2, 3)}는 몇 개?`,
+         '1/4이 7개인 수를 가분수로', '11/4을 대분수로', '3과 1/5과 17/5 중 큰 수를 가분수로', '숫자카드 2, 5, 7로 만든 가장 큰 대분수'][n], '미션');
   screenEl.appendChild(L.pl);   // 보물상자 바탕 판 위에 보이게
   const sg = SG, alive = () => sg === SG;
   (async ()=>{
     if (n === 0){ const P = FracScene.Shape(L.svg, 'pizza', 370, 300, 340); await P.cut(8); if (!alive()) return; P.tappable(true); P.onTap(i=>P.toggle(i)); }
     else if (n === 1){ const C = FracScene.Candies(L.svg, 12, {x:60, y:90, w:620, red:firstK(9)}); await C.group(3); if (!alive()) return; C.tappable(true); C.onTap(i=>C.toggle(i)); }
-    else { const C = FracScene.Candies(L.svg, 12, {x:60, y:56, w:620}), B = FracScene.Baskets(L.svg, 3, {x:60, y:250, w:620}); await B.deal(C); if (!alive()) return; B.tappable(true); B.onTap(i=>B.toggle(i)); }
+    else if (n === 2){ const C = FracScene.Candies(L.svg, 12, {x:60, y:56, w:620}), B = FracScene.Baskets(L.svg, 3, {x:60, y:250, w:620}); await B.deal(C); if (!alive()) return; B.tappable(true); B.onTap(i=>B.toggle(i)); }
+    else if (n === 3){ const P = FracScene.Pizzas(L.svg, 2, 4, {x:60, y:290, w:620, size:220}); await P.cutAll(); if (!alive()) return; P.shapes.forEach(S=>{ S.tappable(true); S.onTap(i=>S.toggle(i)); }); P.svg.appendChild(P.shapes[0].g); P.svg.appendChild(P.shapes[1].g); }
+    else if (n === 4){ const Lo = FracScene.Loose(L.svg, 11, 4, {x:60, y:10, w:620, r:34}), P = FracScene.Pizzas(L.svg, 3, 4, {x:40, y:360, w:660, size:180}); await P.cutAll(); if (!alive()) return; fgatherTap(alive, Lo, P, 4).catch(()=>{}); fdone(); }
+    else if (n === 5){ await fcmpScene(L.svg, V(3,1,5), V(0,17,5)); }
+    else { [2,5,7].forEach((v, k)=>{ const g = FracScene.el('g', {transform:`translate(${220 + k*150},290)`}, L.svg);
+      FracScene.el('rect', {x:-50, y:-64, width:100, height:128, rx:14, fill:'#FFFDF7', stroke:FracScene.INK, 'stroke-width':3}, g);
+      const t = FracScene.el('text', {x:0, y:20, 'text-anchor':'middle', 'font-size':60, 'font-weight':900, fill:FracScene.INK}, g); t.textContent = v; }); }
   })().catch(()=>{});
 }
 // 보물 미션을 문제 모양으로 (같은 값의 다른 분수도 알아보려고)
-const fracMissionQ = n => [{kind:'shape', pieces:8, colored:3}, {kind:'group', total:12, size:3, part:9}][n];
+const fracMissionQ = n => [{kind:'shape', pieces:8, colored:3}, {kind:'group', total:12, size:3, part:9}, null,
+  {kind:'count', d:4, k:7, want:'improper'}, {kind:'toMixed', n:11, d:4}, {kind:'frac', w:0, n:17, d:5, want:'improper'}, {kind:'frac', w:7, n:2, d:5, want:'mixed'}][n];
 function fracHelpTogether(n){
   fsay([`같이 생각해 보자! 피자를 똑같이 <b>8</b>조각으로 나눴으니 분모는 <b>8</b>. 칠한 조각 수가 분자야.`,
        `같이 생각해 보자! 3개씩 묶으면 전체는 <b>4묶음</b>, 빨간 사탕 9개는 <b>몇 묶음</b>일까? 묶음을 눌러 세어 봐.`,
-       `같이 생각해 보자! 12를 바구니 3개에 나누면 한 바구니에 <b>4개</b>. 바구니 <b>2개</b>를 눌러 세어 봐.`][n], 'think');
+       `같이 생각해 보자! 12를 바구니 3개에 나누면 한 바구니에 <b>4개</b>. 바구니 <b>2개</b>를 눌러 세어 봐.`,
+       `같이 생각해 보자! 피자 판에 1/4 조각을 7개 칠해 봐. 분모는 <b>4</b>, 분자는 조각 수!`,
+       `같이 생각해 보자! 조각을 눌러 4개씩 모으면 한 판. 한 판이 몇 개, 남은 조각은 몇 개야? <b>자연수 칸</b>부터 써.`,
+       `같이 생각해 보자! 3과 1/5을 가분수로 바꾸면 3 × 5 + 1 = <b>16/5</b>. 17/5와 비교해 봐!`,
+       `같이 생각해 보자! 가장 큰 카드 <b>7</b>을 자연수에, 남은 2와 5로 <b>진분수</b>를 만들어 봐.`][n], 'think');
 }
-const fracCodeWhy = n => ['(전체 8조각 중 3조각 = 3/8)', '(전체 4묶음 중 3묶음 = 3/4)', '(12 ÷ 3 = 4, 4 × 2 = 8)'][n] || '';
+const fracCodeWhy = n => ['(전체 8조각 중 3조각 = 3/8)', '(전체 4묶음 중 3묶음 = 3/4)', '(12 ÷ 3 = 4, 4 × 2 = 8)',
+  '(1/4이 7개 = 7/4)', '(4조각씩 2판, 남은 3조각 = 2와 3/4)', '(3과 1/5 = 16/5 < 17/5)', '(가장 큰 7을 자연수에, 2/5는 진분수)'][n] || '';
 
 /* ---------- 부모님 화면 ---------- */
 const PARENT_TIPS_FRAC = {
   0: ['피자를 다르게(크기가 다르게) 자르면 왜 분수라고 할 수 없을까?', '1/2과 1/3 중 왜 1/2 조각이 더 클까?'],
   1: ['사탕 6개는 왜 12의 6/12이 아니라 2/4라고 했을까?', '같은 사탕을 6개씩 묶으면 분수가 어떻게 바뀔까?'],
   2: ['12의 1/3을 알면 2/3는 어떻게 구할까?', '나눗셈 바다에서 배운 나눗셈이 어디에 쓰였을까?'],
-  3: ['준비 중'], 4: ['준비 중'], 5: ['준비 중'], 6: ['준비 중'],
+  3: ['4/4는 왜 1과 같을까?', '진분수와 가분수는 어떻게 구별할까? 2 = □/3에서 □는?'],
+  4: ['11/4을 피자로 그리면 몇 판과 몇 조각일까?', '2와 1/3을 가분수로 바꿀 때 왜 2 × 3을 할까?'],
+  5: ['분모가 같으면 왜 분자만 비교해도 될까?', '13/5와 2와 4/5는 어떻게 비교할까?'],
+  6: ['숫자카드로 가장 큰 대분수를 만들려면 어떤 카드를 자연수에 놓을까?', '수직선에서 7/4는 1과 2 사이 어디쯤일까?'],
 };
 const FRAC_ADVICE = {
   swap:    '분자와 분모를 바꿔 썼어요. "아래는 똑같이 나눈 수, 위는 그중 가리킨 수"를 피자 섬 원리 장면으로 다시 보여 주세요. 읽을 때도 분모부터(4분의 3) 읽게 해 주세요.',
@@ -942,5 +1091,8 @@ const FRAC_ADVICE = {
   unequal: '똑같이 나누지 않은 것도 분수로 보았어요. 크기가 다른 조각으로 나눈 피자를 함께 보며 "공평한가?"를 물어봐 주세요.',
   unit:    '단위분수 크기를 거꾸로 생각했어요. 같은 막대를 2명, 3명이 나눠 먹는 이야기로 "나눈 수가 많을수록 한 조각은 작다"를 확인해 주세요.',
   part:    '분수만큼을 구할 때 한 묶음(1/분모)만 구하고 멈췄어요. "분모만큼 나누고, 분자만큼 가져오기" 두 단계를 소리 내어 말하게 해 주세요.',
+  mixed:   '대분수와 가분수를 바꿀 때 실수했어요. 대분수 섬의 "조각 모으기·한 판 풀기" 장면을 다시 보며, 가분수 → 대분수는 분모씩 모으기, 대분수 → 가분수는 "자연수 × 분모 + 분자"를 소리 내어 말하게 해 주세요.',
+  kind:    '진분수와 가분수를 헷갈렸어요. "분자가 분모보다 작으면 1보다 작다(진분수)"를 4/4 = 1 피자 그림과 함께 확인해 주세요.',
+  compare: '분수 크기 비교에서 실수했어요. 분모가 같으면 분자, 대분수는 자연수부터, 모양이 다르면 한쪽으로 바꿔서 비교한다는 순서를 함께 짚어 주세요.',
   other:   '그림을 보며 전체(분모)와 부분(분자)을 먼저 말로 확인하는 습관을 길러 주세요.',
 };

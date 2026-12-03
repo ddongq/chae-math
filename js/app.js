@@ -194,7 +194,8 @@ const DIV_ADVICE = {
 // 나눗셈 미션에 나머지가 있는가 (있으면 비밀번호 = 몫과 나머지를 이어 쓴 수)
 function missionRem(n){ const m = ISL[n].mission.match(/^(\d+) ÷ (\d+)$/); return m ? +m[1] % +m[2] !== 0 : false; }
 function treasureHint(n){
-  if (Store.sea === 'frac') return ['힌트: 색칠한 조각은 전체의 몇 분의 몇? (분모부터 써요)', '힌트: 3개씩 묶으면 전체는 몇 묶음, 빨간 사탕은 몇 묶음?', '힌트: 12를 똑같이 3묶음으로 나누고 2묶음 가져오기'][n] || '';
+  if (Store.sea === 'frac') return ['힌트: 색칠한 조각은 전체의 몇 분의 몇? (분모부터 써요)', '힌트: 3개씩 묶으면 전체는 몇 묶음, 빨간 사탕은 몇 묶음?', '힌트: 12를 똑같이 3묶음으로 나누고 2묶음 가져오기',
+    '힌트: 1/4 조각 7개를 피자 판에 담아 보면?', '힌트: 4조각씩 모으면 한 판. 11조각이면 몇 판과 몇 조각?', '힌트: 3과 1/5을 가분수로 바꿔 비교하고, 큰 수를 가분수로', '힌트: 가장 큰 카드를 자연수에, 남은 두 장으로 진분수를!'][n] || '';
   if (Store.sea === 'div'){
     if (isLast(n)) return '힌트: 숫자카드 2, 5, 7, 9로 만든 (세 자리)÷(한 자리) 중 <b>몫이 가장 큰</b> 나눗셈의 몫';
     if (n === 4) return '힌트: 나누는 수 × 몫 + 나머지 = □';
@@ -206,7 +207,11 @@ function treasureIntro(n){
   if (Store.sea === 'frac') return [
     `보물상자 비밀번호는 분수야! 피자를 똑같이 <b>8조각</b>으로 잘랐어. <b>3조각</b>을 칠하면 전체의 몇 분의 몇일까?`,
     `사탕 12개를 <b>3개씩</b> 묶었을 때 빨간 사탕 <b>9개</b>는 12의 몇 분의 몇일까? 분수가 비밀번호야!`,
-    `사탕 <b>12개의 ${frTxt(2, 3)}</b>는 몇 개일까? 그 수가 비밀번호야!`][n] || '';
+    `사탕 <b>12개의 ${frTxt(2, 3)}</b>는 몇 개일까? 그 수가 비밀번호야!`,
+    `비밀번호는 <b>1/4이 7개인 수</b>야! 가분수로 써 봐.`,
+    `비밀번호는 <b>11/4을 대분수로</b> 바꾼 수야! 자연수 칸부터 써.`.replace('11/4', frTxt(11, 4)),
+    `<b>3과 ${frTxt(1, 5)}</b>과 <b>${frTxt(17, 5)}</b> 중 더 큰 수를 <b>가분수로</b> 쓰면 비밀번호야!`,
+    `마지막 보물상자! 숫자카드 <b>2, 5, 7</b>로 만든 <b>가장 큰 대분수</b>가 비밀번호야.`][n] || '';
   if (Store.sea === 'div'){
     if (isLast(n)) return `마지막 보물상자! 숫자카드 <b>2, 5, 7, 9</b>로 (세 자리 수)÷(한 자리 수)를 만들 때 <b>가장 큰 몫</b>이 비밀번호야.`;
     if (n === 4) return `□ ÷ 6 = 12 … 5에서 □는 얼마일까? <b>나누는 수 × 몫 + 나머지</b>로 구해 봐!`;
@@ -305,10 +310,11 @@ async function openTreasure(n){
     const mq = fracMissionQ(n);
     (async ()=>{
       while (sg === SG){
-        const r = await fp.wait('분모부터 써요'); if (sg !== SG) return;
-        const dg = fracDiagnose(mq, r);
+        const mt = typeof fracTarget === 'function' ? fracTarget(mq) : null;
+        const r = await fp.wait(mt && mt.want === 'mixed' ? '자연수부터 써요' : '분모부터 써요', {mixed: n >= 4, start: mt && mt.want === 'mixed' ? 'w' : 'd'}); if (sg !== SG) return;
+        const dg = fracJudge(mq, r);
         if (dg === 'ok'){ v = I.code; render(); res(); return; }
-        if (dg === 'same'){ fsay(fracWrongMsg('same', mq)); continue; }   // 값은 같음 → 틀렸다고 하지 않음
+        if (dg === 'same'){ fsay(fracSameMsg(mq, r, 1)); continue; }   // 값은 같음 → 틀렸다고 하지 않음
         wrong++; SFX.wrong(); shake($('lock')); fp.mark(false);
         if (wrong === 1) say(`앗, 아니야! 왼쪽 그림을 직접 만져 보며 다시 생각해 볼까?`);
         else if (wrong === 2) helpTogether();
