@@ -77,7 +77,9 @@ class Shape extends Touch {
   bounds(n, unequal){ const p = unequal ? unequalParts(n) : Array(n).fill(1/n); const b = [0]; p.forEach(x=>b.push(b[b.length-1]+x)); b[n] = 1; return b; }
   piecePath(i){
     const b = this.b;
-    if (this.kind === 'pizza'){ const a = t => -Math.PI/2 + t*Math.PI*2; return wedge(this.cx, this.cy, this.r-3, a(b[i]), a(b[i+1])); }
+    if (this.kind === 'pizza'){
+      if (this.n === 1){ const r = this.r-3; return `M${this.cx-r} ${this.cy} a${r} ${r} 0 1 0 ${2*r} 0 a${r} ${r} 0 1 0 ${-2*r} 0Z`; }   // 자르지 않은 한 판
+      const a = t => -Math.PI/2 + t*Math.PI*2; return wedge(this.cx, this.cy, this.r-3, a(b[i]), a(b[i+1])); }
     const x0 = this.x0 + 3, w = this.w - 6;
     return `M${x0 + b[i]*w} ${this.y0+3} H${x0 + b[i+1]*w} V${this.y0+this.h-3} H${x0 + b[i]*w}Z`;
   }
@@ -250,8 +252,107 @@ class Ruler extends Touch {
   glowOf(i){ return this.glows && this.glows[i]; }
 }
 
+/* ---------- 2차: 피자 여러 판 · 흩어진 조각 · 긴 막대 · 수직선 · 분수 카드 ---------- */
+// 피자 여러 판: 조각을 순서대로 채우기(fill), 판 단위로 누르기(풀기용)
+class Pizzas extends Touch {
+  constructor(svg, cnt, d, o={}){
+    super(svg); this.d = d; this.cnt = cnt;
+    const size = o.size ?? Math.min(200, (o.w ?? 660) / cnt - 24), gap = (o.w ?? 660) / cnt, x0 = o.x ?? 40, y = o.y ?? 260;
+    this.size = size;
+    this.shapes = Array.from({length:cnt}, (_,p)=>new Shape(svg, 'pizza', x0 + gap*p + gap/2, y, size));
+    this.top = el('g', {}, svg); this.glows = []; this.badges = [];
+    this.shapes.forEach((S, p)=>{
+      this.glows.push(el('circle', {cx:S.cx, cy:S.cy, r:S.r+6, fill:'none', stroke:'#FFC93C', 'stroke-width':7, opacity:0}, this.top));
+      const b = el('text', {x:S.cx, y:S.cy + S.r + 34, 'text-anchor':'middle', 'font-size':26, 'font-weight':900, fill:INK, opacity:0}, this.top); this.badges.push(b);
+      const h = el('circle', {cx:S.cx, cy:S.cy, r:S.r, fill:'transparent', 'pointer-events':'all'}, this.top); this.hit(p, h); this.items.push(h);
+    });
+    this.k = 0;
+  }
+  async cutAll(n){ await Promise.all(this.shapes.map(S=>S.cut(n ?? this.d))); }
+  fill(k){ this.k = k; this.shapes.forEach((S, p)=>S.setSelected(firstN(Math.max(0, Math.min(S.n, k - p*S.n))))); }
+  slotCenter(i){ const S = this.shapes[Math.floor(i / this.d)]; return S ? S.center(i % this.d) : null; }
+  badge(p, t){ const b = this.badges[p]; if (!b) return; b.textContent = t; b.setAttribute('opacity', t ? 1 : 0); }
+  paint(p, on){ const g = this.glows[p]; if (g) g.setAttribute('opacity', on ? .9 : 0); }
+  glowOf(p){ return this.glows[p]; }
+}
+const firstN = k => Array.from({length:k}, (_,i)=>i);
+// 흩어진 조각(1/d 부채꼴): 누르면 caller가 정한 자리로 날아감
+class Loose extends Touch {
+  constructor(svg, k, d, o={}){
+    super(svg); this.d = d; const r = o.r ?? 46, x = o.x ?? 60, y = o.y ?? 40, w = o.w ?? 620, per = Math.min(k, Math.floor(w / (r*1.5)));
+    this.p = Array.from({length:k}, (_,i)=>{
+      const cx = x + (i % per) * (w / per) + w/per/2, cy = y + r + Math.floor(i / per) * (r*1.6), rot = -90 + (i*37 % 50) - 25;
+      const g = el('g', {transform:`translate(${cx},${cy}) rotate(${rot})`}, this.g);
+      const a0 = -Math.PI/2 - Math.PI/d, a1 = -Math.PI/2 + Math.PI/d;
+      el('path', {d:wedge(0, r*.35, r, a0, a1), fill:'#FFE08A', stroke:INK, 'stroke-width':2.2}, g);
+      el('path', {d:wedge(0, r*.35, r, a0, a1), fill:PAINT, opacity:.85}, g);
+      const h = el('circle', {cx:0, cy:-r*.2, r:r*.75, fill:'transparent', 'pointer-events':'all'}, g); this.hit(i, h);
+      this.items.push(g); return {g, x:cx, y:cy, rot, gone:false};
+    });
+  }
+  async flyTo(i, x, y){
+    const P = this.p[i]; if (!P || P.gone) return; P.gone = true;
+    await this.anim(tw(300, q=>{ const e = ease(q); P.g.setAttribute('transform', `translate(${P.x + (x-P.x)*e},${P.y + (y-P.y)*e - Math.sin(Math.PI*e)*40}) rotate(${P.rot*(1-e)}) scale(${1 - .6*e})`); }));
+    P.g.remove();
+  }
+  left(){ return this.p.filter(P=>!P.gone).length; }
+}
+// 1보다 길 수 있는 값 막대: 한 칸(1)짜리 막대 여러 개를 이어 놓고 num개 조각을 칠함
+class FracBars extends Touch {
+  constructor(svg, num, d, units, o={}){
+    super(svg); const x = o.x ?? 120, y = o.y ?? 200, w = o.w ?? 580, gap = 10, uw = (w - gap*(units-1)) / units;
+    this.shapes = Array.from({length:units}, (_,u)=>new Shape(svg, 'bar', x + u*(uw+gap) + uw/2, y, uw));
+    const h = this.shapes[0].h;
+    this.glow = el('rect', {x:x-6, y:y-h/2-6, width:w+12, height:h+12, rx:16, fill:'none', stroke:'#FFC93C', 'stroke-width':7, opacity:0}, this.g);
+    const hit = el('rect', {x:x-6, y:y-h/2-10, width:w+12, height:h+20, fill:'transparent', 'pointer-events':'all'}, this.g);
+    this.hit(0, hit); this.items.push(hit); this.num = num; this.d = d; this.h = h;
+  }
+  async draw(){ await Promise.all(this.shapes.map(S=>S.cut(this.d))); this.shapes.forEach((S, u)=>S.setSelected(firstN(Math.max(0, Math.min(this.d, this.num - u*this.d))))); this.raiseHit(); }   // 누르는 칸을 맨 위로
+  raiseHit(){ this.svg.appendChild(this.g); }
+  paint(i, on){ this.glow.setAttribute('opacity', on ? .9 : 0); }
+  glowOf(){ return this.glow; }
+}
+// 수직선: 0부터 max까지, 1/d 눈금. 눈금을 누르면 점
+class NumberLine extends Touch {
+  constructor(svg, max, d, o={}){
+    super(svg); const x = o.x ?? 70, y = o.y ?? 300, w = o.w ?? 600, n = max*d, step = w / n;
+    el('path', {d:`M${x-16} ${y} H${x+w+24}`, stroke:INK, 'stroke-width':4, 'stroke-linecap':'round'}, this.g);
+    el('path', {d:`M${x+w+14} ${y-9} L${x+w+28} ${y} L${x+w+14} ${y+9}`, fill:'none', stroke:INK, 'stroke-width':4, 'stroke-linejoin':'round'}, this.g);
+    this.dots = []; this.xs = [];
+    for (let k=0; k<=n; k++){
+      const tx = x + k*step, big = k % d === 0; this.xs.push(tx);
+      el('path', {d:`M${tx} ${y - (big ? 18 : 11)} V${y + (big ? 18 : 11)}`, stroke:INK, 'stroke-width':big ? 4 : 2.4}, this.g);
+      if (big){ const t = el('text', {x:tx, y:y+52, 'text-anchor':'middle', 'font-size':30, 'font-weight':900, fill:INK}, this.g); t.textContent = k/d; }
+      this.dots.push(el('circle', {cx:tx, cy:y, r:12, fill:PAINT, stroke:INK, 'stroke-width':2.4, opacity:0}, this.g));
+      const h = el('rect', {x:tx - step/2, y:y-40, width:step, height:80, fill:'transparent', 'pointer-events':'all'}, this.g);
+      this.hit(k, h); this.items.push(h);
+    }
+    this.y = y;
+  }
+  paint(k, on){ const c = this.dots[k]; if (c) c.setAttribute('opacity', on ? 1 : 0); }
+  glowOf(k){ return this.dots[k]; }
+}
+// 분수 카드 (위아래 분수, 대분수면 자연수 앞에)
+function card(svg, x, y, v, o={}){
+  const g = el('g', {transform:`translate(${x},${y})`}, svg), W = o.w ?? 120, H = o.h ?? 150;
+  el('rect', {x:-W/2+4, y:-H/2+6, width:W, height:H, rx:16, fill:'rgba(107,74,46,.14)'}, g);
+  el('rect', {x:-W/2, y:-H/2, width:W, height:H, rx:16, fill:'#FFFDF7', stroke:INK, 'stroke-width':2.6}, g);
+  const fx = v.w ? 16 : 0;
+  if (v.w){ const t = el('text', {x:-22, y:14, 'text-anchor':'middle', 'font-size':52, 'font-weight':900, fill:INK}, g); t.textContent = v.w; }
+  const tn = el('text', {x:fx, y:-12, 'text-anchor':'middle', 'font-size':42, 'font-weight':900, fill:'#E5484D'}, g); tn.textContent = v.n;
+  el('path', {d:`M${fx-24} 2 H${fx+24}`, stroke:INK, 'stroke-width':4, 'stroke-linecap':'round'}, g);
+  const td = el('text', {x:fx, y:46, 'text-anchor':'middle', 'font-size':42, 'font-weight':900, fill:'#3B7BD6'}, g); td.textContent = v.d;
+  return {g, x, y, move(nx, ny, sc=1, dur=320){ const x0 = this.x, y0 = this.y; this.x = nx; this.y = ny;
+    return tw(dur, q=>{ const e = ease(q); g.setAttribute('transform', `translate(${x0+(nx-x0)*e},${y0+(ny-y0)*e}) scale(${1+(sc-1)*e})`); }); }};
+}
+
 window.FracScene = {
   open, left,
+  Pizzas:     function(svg, cnt, d, o){ return new Pizzas(svg, cnt, d, o); },
+  Loose:      function(svg, k, d, o){ return new Loose(svg, k, d, o); },
+  FracBars:   function(svg, num, d, units, o){ return new FracBars(svg, num, d, units, o); },
+  NumberLine: function(svg, max, d, o){ return new NumberLine(svg, max, d, o); },
+  card,
   Shape:   function(svg, kind, cx, cy, size){ return new Shape(svg, kind, cx, cy, size); },
   Candies: function(svg, total, o){ return new Candies(svg, total, o); },
   Baskets: function(svg, k, o){ return new Baskets(svg, k, o); },

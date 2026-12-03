@@ -491,3 +491,12 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 #bubble .qtag{flex:none;background:#F2B724;color:#5A3A00;border-radius:8px;padding:1px 8px;font-size:15px;font-weight:900}
 #bubble .qtx{min-width:0}
 #bubble.hasq .msg{padding-left:10px}
+/* 대분수 칸 (분수 바다 2차) */
+.fpad .fcell.whl{display:none}
+.fpad.mixed .fcell.whl{display:block;left:60px;top:14px;width:62px;height:104px;font-size:48px;line-height:96px;color:var(--ink)}
+.fpad.mixed .fcell.whl .ph{font-size:15px}
+.fpad.mixed .ffrac{left:132px}
+.fpad.mixed .fread{left:262px;width:110px;font-size:21px}
+.fpad.mini.mixed .fcell.whl{left:52px;top:10px;width:52px;height:92px;font-size:38px;line-height:84px}
+.fpad.mini.mixed .ffrac{left:112px}
+.fpad.mini.mixed .fread{left:220px;width:76px;font-size:16px}
