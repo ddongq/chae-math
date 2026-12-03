@@ -38,21 +38,21 @@ const ISL_FRAC = [
   {name:'피자 섬',         icon:'🍕', mission:'피자 8조각 중 3조각', code:'3/8', prize:'🐠', prizeName:'무지개 물고기', x:120,  y:470},
   {name:'사탕 묶음 섬',    icon:'🍬', mission:'12를 3씩 묶으면 9는?',     code:'3/4', prize:'🐚', prizeName:'소라 나팔',    x:290,  y:255},
   {name:'분수만큼 섬',     icon:'🎒', mission:'12의 2/3',            code:'8',   prize:'🦀', prizeName:'꽃게 배지',    x:460,  y:470},
-  {name:'진분수·가분수 섬', icon:'🥛', mission:'', code:'', prize:'🐙', prizeName:'문어 친구',  x:630,  y:255, soon:true},
-  {name:'대분수 섬',       icon:'🧁', mission:'', code:'', prize:'🐢', prizeName:'바다거북',   x:800,  y:470, soon:true},
-  {name:'크기 비교 섬',    icon:'⚖️', mission:'', code:'', prize:'🐬', prizeName:'돌고래',     x:970,  y:255, soon:true},
-  {name:'분수 보물섬',     icon:'🏝️', mission:'', code:'', prize:'🧜', prizeName:'분수 왕관',  x:1140, y:470, soon:true},
+  {name:'진분수·가분수 섬', icon:'🥛', mission:'1/4이 7개인 수', code:'7/4', prize:'🐙', prizeName:'문어 친구',  x:630,  y:255},
+  {name:'대분수 섬',       icon:'🧁', mission:'11/4을 대분수로', code:'2 3/4', prize:'🐢', prizeName:'바다거북',   x:800,  y:470},
+  {name:'크기 비교 섬',    icon:'⚖️', mission:'3과 1/5, 17/5 중 큰 수', code:'17/5', prize:'🐬', prizeName:'돌고래',     x:970,  y:255},
+  {name:'분수 보물섬',     icon:'🏝️', mission:'숫자카드 가장 큰 대분수', code:'7 2/5', prize:'👑', prizeName:'분수 왕관',  x:1140, y:470},
 ];
 const PHASES_FRAC = {};
-[0,1,2].forEach(n=>PHASES_FRAC[n] = [['lesson','🎬 원리'],['guided','✋ 따라 풀기'],['practice','✏️ 연습문제'],['treasure','🎁 보물']]);
-[3,4,5,6].forEach(n=>PHASES_FRAC[n] = []);
+[0,1,2,3,4,5].forEach(n=>PHASES_FRAC[n] = [['lesson','🎬 원리'],['guided','✋ 따라 풀기'],['practice','✏️ 연습문제'],['treasure','🎁 보물']]);
+PHASES_FRAC[6] = [['wp','📖 문장제'],['blank','🔍 빈칸 추리'],['cards','🃏 숫자카드'],['est','📏 수직선'],['treasure','🎁 보물']];
 const SEA_DEF = {
   mul: {name:'곱셈 바다', title:'곱셈 섬 탐험', ISL:ISL_MUL, PHASES:PHASES_MUL, list:[1,2,3,4,5,6], last:6, finalActs:['wp','blank','cards','est'],
         master:'곱셈 마스터', crown:'곱셈 왕관', what:'<b>(두 자리 수) × (두 자리 수)</b> 받아올림 곱셈'},
   div: {name:'나눗셈 바다', title:'나눗셈 섬 탐험', ISL:ISL_DIV, PHASES:PHASES_DIV, list:[0,1,2,3,4,5,6,7], last:7, finalActs:['wp','blank','cards','est'],
         master:'나눗셈 마스터', crown:'나눗셈 별', what:'<b>(세 자리 수) ÷ (한 자리 수)</b> 나머지가 있는 나눗셈'},
   frac:{name:'분수 바다', title:'분수 섬 탐험', ISL:ISL_FRAC, PHASES:PHASES_FRAC, list:[0,1,2,3,4,5,6], last:6, finalActs:['wp','blank','cards','est'],
-        master:'분수 마스터', crown:'분수 왕관', what:'<b>분수</b>의 뜻과 분수만큼'},
+        master:'분수 마스터', crown:'분수 왕관', what:'<b>분수</b>의 뜻부터 대분수·크기 비교까지'},
 };
 const SEA_ICON = {mul:'✖️', div:'➗', frac:'🍕'};
 const isSoon = n => !!(ISL[n] && ISL[n].soon);
