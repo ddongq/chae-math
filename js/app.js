@@ -126,8 +126,7 @@ function openMap(opt={}){
   }
   // 시험 등대 (언제든 들어갈 수 있음)
   const FR = Store.sea === 'frac';
-  const tw = btn('tower', `${TOWER_SVG}<div class=nm>시험 등대</div><div class=sub>${FR ? '🚧 준비 중' : '단원평가 · 문제은행'}</div>`,
-    ()=> FR ? say('분수 시험 등대는 곧 열려! 지금은 섬에서 연습하자.') : openTower(), screenEl);
+  const tw = btn('tower', `${TOWER_SVG}<div class=nm>시험 등대</div><div class=sub>단원평가 · 문제은행</div>`, ()=>openTower(), screenEl);
   css(tw, Store.sea === 'div' ? {left:'1098px', top:'378px'} : FR ? {left:'390px', top:'70px'} : {left:'470px', top:'104px'});   // 나눗셈 바다는 섬이 8개라 오른쪽 아래 빈자리에
   const from = opt.moveFrom !== undefined ? ISL[opt.moveFrom] : ISL[cur];
   const boat = mk('boat', from.x+40, from.y-20, `<img src="img/char/scene_boat.webp" alt="">`, null, screenEl);
@@ -229,10 +228,10 @@ function showSeaGate(){
        <div class="ovsub">똑같이 나누는 섬 8개가 기다리고 있어.<br>첫 섬은 <b>🍬 사탕 섬</b>이야.</div></div>`, null, ovEl);
   say(FR ? `여기는 <b>분수 바다</b>! 전체를 <b>똑같이</b> 나누면 분수가 생겨. 루퍼드랑 하나씩 직접 만들어 보자.`
          : `여기는 <b>나눗셈 바다</b>! 곱셈을 거꾸로 하면 나눗셈이야. 루퍼드랑 하나씩 똑같이 나눠 보자.`, 'hello');
-  // 환영 화면에서도 진도와 상관없이 시험 등대·지도로 갈 수 있게 (분수 시험 등대는 아직 준비 중이라 뺀다)
+  // 환영 화면에서도 진도와 상관없이 시험 등대·지도로 갈 수 있게
   const seen = () => { Store.d[FR ? 'fracGate' : 'divGate'] = true; Store.save(); ovEl.innerHTML = ''; };
   setCtrls(btn('pill w sm', '🗺 지도 보기', ()=>{ seen(); openMap(); }),
-           FR ? null : btn('pill w sm', '🗼 시험 등대', ()=>{ seen(); openTower(); }),
+           btn('pill w sm', '🗼 시험 등대', ()=>{ seen(); openTower(); }),
            btn('pill nudge', '⛵ 출발!', ()=>{ seen(); openIsland(currentIsland()); }));
 }
 
@@ -444,8 +443,8 @@ function openParent(){
   const avg = a => a.length ? Math.round(a.reduce((x,y)=>x+y.sec,0)/a.length) : null;
   const first = avg(t.slice(0,5)), last = avg(t.slice(-5));
   const timeHtml = t.length ? `<div>첫 5문제 평균 <b>${first}초</b> → 최근 5문제 평균 <b>${last}초</b> ${last<first?'🚀':''}</div><div class=ptip style="margin-top:6px">${d.times.slice(-8).reverse().map(x=>`${x.q} · ${x.sec}초 ${x.ok?'✅':'🔁'}`).join('<br>')}</div>` : '<div class=ptip>훈련 섬에서 문제를 풀면 걸린 시간이 기록돼요.</div>';
-  const EX = ES(), eh = EX.hist.filter(h=>String(h.key||'').startsWith('div:') === DV).slice(-6).reverse(), noteN = EX.note.filter(x=>(x.sea || 'mul') === Store.sea).length;
-  const examHtml = FV ? '<div class=ptip>분수 시험 등대는 준비 중이에요.</div>' : (eh.length ? `<div class=ptip>${eh.map(h=>`${new Date(h.t).toLocaleDateString('ko-KR')} · ${h.title} — <b>${h.score}점</b> (${h.ok}/${h.n}, ${minsec(h.used)})`).join('<br>')}</div>` : '<div class=ptip>아직 본 시험이 없어요. 지도의 🗼 시험 등대에서 볼 수 있어요.</div>')
+  const EX = ES(), sp = SEA_PRE(Store.sea), eh = EX.hist.filter(h=>{ const k = String(h.key||''); return sp ? k.startsWith(sp) : !k.startsWith('div:') && !k.startsWith('frac:'); }).slice(-6).reverse(), noteN = EX.note.filter(x=>(x.sea || 'mul') === Store.sea).length;
+  const examHtml = (eh.length ? `<div class=ptip>${eh.map(h=>`${new Date(h.t).toLocaleDateString('ko-KR')} · ${h.title} — <b>${h.score}점</b> (${h.ok}/${h.n}, ${minsec(h.used)})`).join('<br>')}</div>` : '<div class=ptip>아직 본 시험이 없어요. 지도의 🗼 시험 등대에서 볼 수 있어요.</div>')
     + `<div class=ptip style="margin-top:4px">오답 노트에 남은 문제: <b>${noteN}개</b></div>`;
   const TIPS = {mul:PARENT_TIPS, div:PARENT_TIPS_DIV, frac:PARENT_TIPS_FRAC}[Store.sea];
   const tips = SEAD().list.map(n=>`<div class=ptip><b>${ISL[n].icon} ${ISL[n].name}</b> — ${TIPS[n].join(' / ')}</div>`).join('');

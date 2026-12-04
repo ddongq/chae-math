@@ -501,3 +501,12 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .fpad.mini.mixed .ffrac{left:112px}
 .fpad.mini.mixed .fread{left:220px;width:76px;font-size:16px}
 .lock div.sp{width:12px;background:none}
+/* 분수 시험 (시험지의 그림·분수) */
+.qpaper .qpic{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.qpaper .fr,.echo .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1;font-weight:900;margin:0 4px}
+.qpaper .fr i,.echo .fr i{display:block;width:100%;min-width:28px;height:4px;border-radius:2px;background:var(--ink);margin:4px 0}
+.qpaper .fr .n{color:#E5484D} .qpaper .fr .d{color:#3B7BD6}
+.qpaper .qbig .fr{font-size:40px} .qpaper .qword .fr,.qpaper .qh .fr{font-size:22px}
+.echo button .frs,.gcell .frs,.expcard .frs{font-size:.9em}
+.echo:has(svg){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.echo:has(svg) button{display:flex;align-items:center;justify-content:center;gap:6px;padding:6px}

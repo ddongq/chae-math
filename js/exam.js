@@ -273,15 +273,16 @@ const BP_SUB_M = {
 /* 바다에 따라 소단원·문제 공장·시험지 틀을 바꿔 끼운다 (나눗셈: examdiv.js 의 EXAM_DIV) */
 let UNITS = UNITS_M, UNIT_TIP = UNIT_TIP_M, CAT_TIP = CAT_TIP_M, F = F_M, BP_UNIT = BP_UNIT_M, BP_SUB = BP_SUB_M;
 function examSea(sea){
-  const X = sea === 'div' && typeof EXAM_DIV !== 'undefined' ? EXAM_DIV : {UNITS:UNITS_M, UNIT_TIP:UNIT_TIP_M, CAT_TIP:CAT_TIP_M, F:F_M, BP_UNIT:BP_UNIT_M, BP_SUB:BP_SUB_M};
+  const X = sea === 'div' && typeof EXAM_DIV !== 'undefined' ? EXAM_DIV : sea === 'frac' && typeof EXAM_FRAC !== 'undefined' ? EXAM_FRAC : {UNITS:UNITS_M, UNIT_TIP:UNIT_TIP_M, CAT_TIP:CAT_TIP_M, F:F_M, BP_UNIT:BP_UNIT_M, BP_SUB:BP_SUB_M};
   ({UNITS, UNIT_TIP, CAT_TIP, F, BP_UNIT, BP_SUB} = X);
 }
-const SEA_WORD = () => Store.sea === 'div' ? '나눗셈' : '곱셈';
+const SEA_WORD = () => ({div:'나눗셈', frac:'분수'})[Store.sea] || '곱셈';
+const SEA_PRE = sea => ({div:'div:', frac:'frac:'})[sea] || '';   // 시험 기록 열쇠 앞머리 (곱셈은 없음)
 function buildExam(spec){
   examSea(spec.sea || 'mul');
   const r = RNG(spec.seed);
   let bp, title, limit;
-  const sw = spec.sea === 'div' ? '나눗셈 ' : '';
+  const sw = ({div:'나눗셈 ', frac:'분수 '})[spec.sea] || '';
   if (spec.mode === 'unit'){ bp = BP_UNIT; title = `📝 ${sw}단원평가 ${spec.k}회`; limit = 40*60; }
   else if (spec.mode === 'sub'){ bp = BP_SUB[spec.k]; title = `📑 ${sw}소단원 평가 ${UNITS[spec.k].no}`; limit = 20*60; }
   else {
@@ -299,10 +300,11 @@ function buildExam(spec){
 
 /* ---------- 기록 ---------- */
 const ES = () => Store.d.exam || (Store.d.exam = {best:{}, hist:[], note:[], cur:null});
-const examKey = spec => (spec.sea === 'div' ? 'div:' : '') + (spec.mode === 'bank' ? 'bank' : spec.mode + spec.k);
-const isRight = (q, a) => a !== null && a !== undefined && a !== '' && (q.kind === 'num' ? Number(a) === q.ans : a === q.ans);
+const examKey = spec => SEA_PRE(spec.sea) + (spec.mode === 'bank' ? 'bank' : spec.mode + spec.k);
+const isRight = (q, a) => a !== null && a !== undefined && a !== '' && (q.kind === 'num' ? Number(a) === q.ans : q.kind === 'frac' ? fracExamRight(q, a) : a === q.ans);
+const isPadQ = q => q.kind === 'num' || q.kind === 'frac';   // 입력판으로 답하는 문제
 const ansText = (q, a) => (a === null || a === undefined || a === '') ? '<span class=gemp>안 풀었어요</span>'
-  : q.kind === 'num' ? `${a}${q.unit ? `<small>${q.unit}</small>` : ''}` : q.kind === 'cmp' ? SYM[a] : `${NUMS[a]} ${q.ch[a]}`;
+  : q.kind === 'num' ? `${a}${q.unit ? `<small>${q.unit}</small>` : ''}` : q.kind === 'frac' ? fracAnsHtml(a) : q.kind === 'cmp' ? SYM[a] : `${NUMS[a]} ${q.ch[a]}`;
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
 const minsec = s => s >= 60 ? `${Math.floor(s/60)}분 ${s%60}초` : `${s}초`;
 
@@ -325,7 +327,7 @@ const TOWER_SVG = `<svg viewBox="0 0 80 110" width="80" height="110" style="over
    ========================================================= */
 let BANK = {units:[1,2,3,4,5], n:10};
 // 보던 시험은 바다마다 따로 저장 (곱셈: cur, 나눗셈: curDiv)
-const CUR_KEY = sea => sea === 'div' ? 'curDiv' : 'cur';
+const CUR_KEY = sea => ({div:'curDiv', frac:'curFrac'})[sea] || 'cur';
 function openTower(tab='unit'){
   resetScreen();
   const E = ES(), sea = Store.sea; examSea(sea);
@@ -339,7 +341,7 @@ function openTower(tab='unit'){
     .forEach(([k, l])=>btn(k===tab ? 'on' : '', l, ()=>openTower(k), tabs));
   const pf = fullPanel();
   const resume = cur ? btn('pill y sm', '▶ 보던 시험 이어서', ()=>startExam(cur.spec, cur)) : null;
-  const pre = sea === 'div' ? 'div:' : '';
+  const pre = SEA_PRE(sea);
   const bestTxt = key => E.best[pre+key] !== undefined ? `최고 <b>${E.best[pre+key]}점</b>` : '아직 안 봤어요';
 
   if (tab === 'unit'){
@@ -412,6 +414,7 @@ class ExamPad {
 function answerArea(area, q, val, o){
   area.innerHTML = '';
   if (q.kind === 'num') return new ExamPad(area, {unit:q.unit, val: val ?? '', ok:o.ok, onChange:o.onChange, onNext:o.onNext});
+  if (q.kind === 'frac') return new ExamFracPad(area, {mixed:q.mixedPad, want:q.want, val, ok:o.ok, onChange:o.onChange, onNext:o.onNext});
   KEYPAD = null;
   mk('ehint', null, null, q.kind === 'cmp' ? '○ 안에 들어갈 것을 골라요' : '알맞은 것을 골라요', null, area);
   const box = mk(q.kind === 'cmp' ? 'ecmp' : 'echo', null, null, '', null, area);
@@ -575,7 +578,7 @@ function showAnalysis(R){
   const weakest = map => { let w = null; map.forEach((v,k)=>{ const p = v.ok/v.n; if (p < 1 && (!w || p < w.p)) w = {k, p}; }); return w; };
   const wu = weakest(U), wc = weakest(C);
   const diagCount = {}; R.diag.forEach(t=>diagCount[t] = (diagCount[t]||0) + 1);
-  const dtxt = Object.entries(diagCount).filter(([t])=>t !== 'other').map(([t,n])=>`${(Store.sea === 'div' ? DIV_MISTAKE_NAME : MISTAKE_NAME)[t]} ${n}번`).join(', ');
+  const dtxt = Object.entries(diagCount).filter(([t])=>t !== 'other').map(([t,n])=>`${({div:DIV_MISTAKE_NAME, frac:FRAC_MISTAKE_NAME}[Store.sea] || MISTAKE_NAME)[t]} ${n}번`).join(', ');
   const adv = !wu && !wc ? '모든 문제를 맞혔어요! 🎉 문제은행에서 새로운 문제에 도전해 보세요.'
     : [wu ? `<b>${UNITS[wu.k].no} ${UNITS[wu.k].short}</b> — ${UNIT_TIP[wu.k]}` : '', wc ? `<b>${CATS[wc.k]}</b> — ${CAT_TIP[wc.k]}` : '', dtxt ? `<b>이번 시험의 계산 실수</b> — ${dtxt}` : ''].filter(Boolean).join('<br>');
   mk('advice', null, null, `<div class=adt>💡 이렇게 해 봐요</div>${adv}`, null, pf);
@@ -624,18 +627,19 @@ async function retryWrong(list, back){
       const check = (v, b) => {
         if (v === '' || v === null || v === undefined) return;
         // 빠른 두 번 누르기·같은 오답 다시 누르기로 기회를 한꺼번에 쓰지 않게
-        if (Date.now() - lastT < 600 || (tries && String(v) === String(lastWrong))) return;
+        if (Date.now() - lastT < 600 || (tries && JSON.stringify(v) === JSON.stringify(lastWrong))) return;
         const right = isRight(q, v);
-        if (q.kind === 'num') ui.mark(right); else { b.classList.remove('on'); b.classList.add(right ? 'ok' : 'no'); }
-        if (right){ SFX.right(); if (q.kind !== 'num') ui.box.dataset.lock = 1; else ui.locked = true; res('ok'); return; }
+        if (isPadQ(q)) ui.mark(right); else { b.classList.remove('on'); b.classList.add(right ? 'ok' : 'no'); }
+        if (right){ SFX.right(); if (!isPadQ(q)) ui.box.dataset.lock = 1; else ui.locked = true; res('ok'); return; }
         SFX.wrong(); tries++; lastWrong = v; lastT = Date.now();
         if (tries === 1){
           const dt = (q.cat === 'calc' && q.sol) ? (q.sol.div ? (q.ask === 'r' ? 'sub' : divDiagnose(q.sol.a, q.sol.d, Number(v), null)) : (q.sol.a < 100 ? diagnose(q.sol.a, q.sol.b, Number(v)) : 'other')) : 'other';
           const tip = dt !== 'other' && dt !== 'ok' ? (q.sol.div ? divMistakeMsg(dt, q.sol.a, q.sol.d) : mistakeMsg(dt, q.sol.a, q.sol.b)) : '';
-          say(tip || '아깝다! 한 번 더 생각해 볼까? 공책에 써 보면 실수를 찾기 쉬워.');
-        } else { if (q.kind !== 'num') ui.box.dataset.lock = 1; else ui.locked = true; res('no'); }
+          const ftip = q.kind === 'frac' ? fracExamTip(q, v) : '';
+          (q.kind === 'frac' ? fsay : say)(ftip || tip || '아깝다! 한 번 더 생각해 볼까? 공책에 써 보면 실수를 찾기 쉬워.');
+        } else { if (!isPadQ(q)) ui.box.dataset.lock = 1; else ui.locked = true; res('no'); }
       };
-      const ui = answerArea(area, q, null, {ok:'확인', onChange:(v, b)=>{ if (q.kind !== 'num') check(v, b); }, onNext:v=>check(v)});
+      const ui = answerArea(area, q, null, {ok:'확인', onChange:(v, b)=>{ if (!isPadQ(q)) check(v, b); }, onNext:v=>check(v)});
     });
     if (sg !== SG) return;
     nb[i].classList.add(outcome === 'ok' ? 'ok' : 'no');
