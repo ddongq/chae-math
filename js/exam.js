@@ -303,6 +303,8 @@ const ES = () => Store.d.exam || (Store.d.exam = {best:{}, hist:[], note:[], cur
 const examKey = spec => SEA_PRE(spec.sea) + (spec.mode === 'bank' ? 'bank' : spec.mode + spec.k);
 const isRight = (q, a) => a !== null && a !== undefined && a !== '' && (q.kind === 'num' ? Number(a) === q.ans : q.kind === 'frac' ? fracExamRight(q, a) : a === q.ans);
 const isPadQ = q => q.kind === 'num' || q.kind === 'frac';   // 입력판으로 답하는 문제
+// 오답 노트에서 같은 문제인지: 글이 같아도 보기가 다르면 다른 문제 (그림 보기 문제)
+const noteKey = q => q.html + (q.ch ? JSON.stringify(q.ch) : '');
 const ansText = (q, a) => (a === null || a === undefined || a === '') ? '<span class=gemp>안 풀었어요</span>'
   : q.kind === 'num' ? `${a}${q.unit ? `<small>${q.unit}</small>` : ''}` : q.kind === 'frac' ? fracAnsHtml(a) : q.kind === 'cmp' ? SYM[a] : `${NUMS[a]} ${q.ch[a]}`;
 const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
@@ -497,7 +499,7 @@ function startExam(spec, resume){
     if (spec.mode !== 'bank') E.best[key] = Math.max(E.best[key] ?? 0, score);
     E.hist.push({key, title:ex.title, score, ok, n:N, used, t:Date.now()}); if (E.hist.length > 60) E.hist.shift();
     // 안 푼(빈) 문제는 오답 노트에 넣지 않는다 — 빈 시험지로 노트를 채우는 길 막기
-    ex.qs.forEach((q,k)=>{ if (!res[k] && S.ans[k] !== null && !E.note.some(x=>x.html === q.html)) E.note.push({...q, from:ex.title, sea:Store.sea, addedAt:Date.now()}); });
+    ex.qs.forEach((q,k)=>{ if (!res[k] && S.ans[k] !== null && !E.note.some(x=>noteKey(x) === noteKey(q))) E.note.push({...q, from:ex.title, sea:Store.sea, addedAt:Date.now()}); });
     while (E.note.length > 80) E.note.shift();
     E[CUR_KEY(spec.sea)] = null; Store.save();
     safe(showGrading)({ex, ans:S.ans, res, ok, score, used, diag});
@@ -627,7 +629,7 @@ async function retryWrong(list, back){
       const check = (v, b) => {
         if (v === '' || v === null || v === undefined) return;
         // 빠른 두 번 누르기·같은 오답 다시 누르기로 기회를 한꺼번에 쓰지 않게
-        if (Date.now() - lastT < 600 || (tries && JSON.stringify(v) === JSON.stringify(lastWrong))) return;
+        if (Date.now() - lastT < 600 || (tries && q.kind !== 'frac' && JSON.stringify(v) === JSON.stringify(lastWrong))) return;
         const right = isRight(q, v);
         if (isPadQ(q)) ui.mark(right); else { b.classList.remove('on'); b.classList.add(right ? 'ok' : 'no'); }
         if (right){ SFX.right(); if (!isPadQ(q)) ui.box.dataset.lock = 1; else ui.locked = true; res('ok'); return; }
@@ -645,8 +647,8 @@ async function retryWrong(list, back){
     nb[i].classList.add(outcome === 'ok' ? 'ok' : 'no');
     if (outcome === 'ok'){
       okN++; sum.innerHTML = `맞힌 문제 <b>${okN}</b>`;
-      const had = E.note.some(x=>x.html === q.html); if (had) rmN++;
-      E.note = E.note.filter(x=>x.html !== q.html); Store.save();
+      const had = E.note.some(x=>noteKey(x) === noteKey(q)); if (had) rmN++;
+      E.note = E.note.filter(x=>noteKey(x) !== noteKey(q)); Store.save();
       SFX.fanfare(); gemFly(1000, 200);
       say(`${praise()} 정답은 <b>${ansText(q, q.ans)}</b>!${had ? ' 오답 노트에서 뺐어.' : ''}`);
     } else {
