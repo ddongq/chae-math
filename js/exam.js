@@ -288,13 +288,16 @@ function buildExam(spec){
   else {
     bp = []; for (let i = 0; i < spec.n; i++) bp.push(r.pick(BP_SUB[spec.units[i % spec.units.length]]));
     bp.sort((x, y)=>factUnit(x[0]) - factUnit(y[0]));
-    title = `🎲 ${sw}문제은행 ${spec.n}문항`; limit = spec.n*2*60;
+    title = `🎲 ${sw}문제은행 ${spec.n}문항${spec.round > 1 ? ` · ${spec.round}번째` : ''}`; limit = spec.n*2*60;
   }
+  // 문제은행은 '다음 20문제'로 끝없이 이어 풀므로, 이번에 열어 둔 동안 이미 나온 문제는 되도록 다시 내지 않는다
+  const bankSeen = spec.mode === 'bank' ? (BANK_SEEN[spec.sea || 'mul'] = BANK_SEEN[spec.sea || 'mul'] || new Set()) : null;
   const qs = [], seen = new Set();
   for (const [name, arg] of bp){
-    let q; for (let t = 0; t < 30; t++){ q = F[name](r, arg); if (!seen.has(q.html)) break; }
-    seen.add(q.html); qs.push(q);
+    let q; for (let t = 0; t < 30; t++){ q = F[name](r, arg); const k = noteKey(q); if (!seen.has(k) && !(bankSeen && bankSeen.has(k))) break; }
+    seen.add(noteKey(q)); qs.push(q);
   }
+  if (bankSeen){ qs.forEach(q=>bankSeen.add(noteKey(q))); if (bankSeen.size > 600) bankSeen.clear(); }
   return {spec, title, qs, pt: 100/qs.length, limit};
 }
 
@@ -328,6 +331,7 @@ const TOWER_SVG = `<svg viewBox="0 0 80 110" width="80" height="110" style="over
    등대 입구 — 단원평가 · 소단원 평가 · 문제은행 · 오답 노트
    ========================================================= */
 let BANK = {units:[1,2,3,4,5], n:10};
+const BANK_SEEN = {};   // 바다별로 문제은행에서 이미 낸 문제 (이 화면을 여는 동안만)
 // 보던 시험은 바다마다 따로 저장 (곱셈: cur, 나눗셈: curDiv)
 const CUR_KEY = sea => ({div:'curDiv', frac:'curFrac'})[sea] || 'cur';
 function openTower(tab='unit'){
@@ -375,7 +379,7 @@ function openTower(tab='unit'){
     const nb = [5,10,20].map(n=>btn('chip'+(BANK.n===n ? ' on' : ''), `${n}문항 · ${n*2}분`, ()=>{ BANK.n = n; nb.forEach((b,i)=>b.classList.toggle('on', [5,10,20][i]===n)); }, nr));
     const go = btn('pill nudge', '🎲 새 시험지 만들기', ()=>startExam({mode:'bank', units:[...BANK.units], n:BANK.n, sea, seed:pre+'bank-'+Date.now()}), box);
     go.style.marginTop = '8px';
-    say('문제은행은 누를 때마다 <b>새로운 문제</b>가 나와! 몇 번이든 풀 수 있어.');
+    say('문제은행은 누를 때마다 <b>새로운 문제</b>가 나와! 다 풀면 <b>다음 20문제</b>로 끝없이 이어서 풀 수 있어.');
   }
   if (tab === 'note'){
     if (!NOTE.length){
@@ -559,7 +563,13 @@ function resultCtrls(R, at){
     at === 'sheet' ? btn('pill w sm', '📊 약점 분석', ()=>showAnalysis(R)) : btn('pill w sm', '📋 채점표', ()=>safe(showGrading)(R, true)),
     wrong.length ? btn('pill y sm', `🔁 틀린 ${wrong.length}문제 다시 풀기`, ()=>safe(retryWrong)(wrong.map(q=>({...q, from:R.ex.title})), R)) : null,
     btn('pill sm', '🗼 등대로', ()=>openTower(R.ex.spec.mode === 'unit' ? 'unit' : R.ex.spec.mode)),
+    R.ex.spec.mode === 'bank' ? btn('pill nudge sm', '🎲 다음 20문제', ()=>nextBank(R.ex.spec)) : null,
   );
+}
+// 문제은행: 같은 범위로 새 20문제 시험지를 이어서 (끝없이)
+function nextBank(spec){
+  const sea = spec.sea || 'mul';
+  startExam({mode:'bank', units:[...spec.units], n:20, sea, seed:SEA_PRE(sea) + 'bank-' + Date.now(), round:(spec.round || 1) + 1});
 }
 
 /* ---------- 약점 분석 ---------- */
