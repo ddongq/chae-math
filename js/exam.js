@@ -290,14 +290,14 @@ function buildExam(spec){
     bp.sort((x, y)=>factUnit(x[0]) - factUnit(y[0]));
     title = `🎲 ${sw}문제은행 ${spec.n}문항${spec.round > 1 ? ` · ${spec.round}번째` : ''}`; limit = spec.n*2*60;
   }
-  // 문제은행은 '다음 20문제'로 끝없이 이어 풀므로, 이번에 열어 둔 동안 이미 나온 문제는 되도록 다시 내지 않는다
-  const bankSeen = spec.mode === 'bank' ? (BANK_SEEN[spec.sea || 'mul'] = BANK_SEEN[spec.sea || 'mul'] || new Set()) : null;
+  // 소단원 평가·문제은행은 앞서 제출한 시험지에 나온 문제를 되도록 다시 내지 않는다.
+  // 피할 목록은 '제출했을 때' 저장한 것만 쓴다 → 보던 시험을 이어 볼 때(같은 시드) 문제가 바뀌지 않음
+  const avoid = spec.mode === 'unit' ? null : new Set((ES().recent || {})[examKey(spec)] || []);
   const qs = [], seen = new Set();
   for (const [name, arg] of bp){
-    let q; for (let t = 0; t < 30; t++){ q = F[name](r, arg); const k = noteKey(q); if (!seen.has(k) && !(bankSeen && bankSeen.has(k))) break; }
+    let q; for (let t = 0; t < 30; t++){ q = F[name](r, arg); const k = noteKey(q); if (!seen.has(k) && !(avoid && avoid.has(qHash(q)))) break; }
     seen.add(noteKey(q)); qs.push(q);
   }
-  if (bankSeen){ qs.forEach(q=>bankSeen.add(noteKey(q))); if (bankSeen.size > 600) bankSeen.clear(); }
   return {spec, title, qs, pt: 100/qs.length, limit};
 }
 
@@ -331,7 +331,10 @@ const TOWER_SVG = `<svg viewBox="0 0 80 110" width="80" height="110" style="over
    등대 입구 — 단원평가 · 소단원 평가 · 문제은행 · 오답 노트
    ========================================================= */
 let BANK = {units:[1,2,3,4,5], n:10};
-const BANK_SEEN = {};   // 바다별로 문제은행에서 이미 낸 문제 (이 화면을 여는 동안만)
+// 문제를 짧은 열쇠로 (최근에 낸 문제 기록용 — 그림 SVG가 길어서 글 전체를 저장하지 않음)
+const qHash = q => { let h = 5381; const t = noteKey(q); for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+// 몇 번째로 보는 시험인가 (소단원 평가의 시드를 바꿔 다시 볼 때마다 새 문제가 나오게)
+const attemptsOf = key => ES().hist.filter(h=>h.key === key).length;
 // 보던 시험은 바다마다 따로 저장 (곱셈: cur, 나눗셈: curDiv)
 const CUR_KEY = sea => ({div:'curDiv', frac:'curFrac'})[sea] || 'cur';
 function openTower(tab='unit'){
@@ -361,7 +364,7 @@ function openTower(tab='unit'){
     mk('hhead', null, null, '소단원마다 <b>10문항 · 100점 · 20분</b><br>약한 부분만 골라서 집중 연습해요', null, pf);
     const row = mk('hcards', null, null, '', null, pf);
     [1,2,3,4,5].forEach(u=>btn('hcard sm', `<div class=hk>${UNITS[u].no}</div><div class=hn>${UNITS[u].name}</div><div class=hb>${bestTxt('sub'+u)}</div><div class=hgo>시작 ▶</div>`,
-      ()=>startExam({mode:'sub', k:u, sea, seed:pre+'sub-'+u}), row));
+      ()=>startExam({mode:'sub', k:u, sea, seed:pre+'sub-'+u+'-'+attemptsOf(pre+'sub'+u)}), row));   // 다시 볼 때마다 새 문제
     say('소단원 평가는 <b>한 부분만</b> 10문제! 약한 곳을 골라 봐.');
   }
   if (tab === 'bank'){
@@ -500,6 +503,10 @@ function startExam(spec, resume){
       diag.push(t === 'ok' ? 'other' : t); Store.mistake(t === 'ok' ? 'other' : t);
     });
     const key = examKey(spec);
+    if (spec.mode !== 'unit'){   // 이번 시험지 문제를 '최근에 낸 문제'로 저장 (다음 소단원 평가·문제은행에서 피함)
+      E.recent = E.recent || {};
+      E.recent[key] = [...ex.qs.map(qHash), ...(E.recent[key] || [])].slice(0, spec.mode === 'bank' ? 400 : 40);
+    }
     if (spec.mode !== 'bank') E.best[key] = Math.max(E.best[key] ?? 0, score);
     E.hist.push({key, title:ex.title, score, ok, n:N, used, t:Date.now()}); if (E.hist.length > 60) E.hist.shift();
     // 안 푼(빈) 문제는 오답 노트에 넣지 않는다 — 빈 시험지로 노트를 채우는 길 막기
