@@ -12,14 +12,30 @@ const frHtml = (n, d) => `<span class=fr><b class=n>${n}</b><i></i><b class=d>${
 const frTxt = (n, d) => `<span class=frs><b class=n>${n}</b><b class=d>${d}</b></span>`;   // 글 속 작은 분수 (교과서처럼 위아래로)
 const iya = n => fjo(n, '이야', '야');
 // 분수 바다의 말: 글 속 n/d를 위아래로 쌓은 분수로 바꿔 보여 줌
-const fsay = (h, f) => say(String(h).replace(/([\d□]+)\/([\d□]+)/g, (m, a, b)=>frTxt(a, b)), f);
+const fsay = (h, f) => {
+  if (FQUIET){ const H = fhead(); if (H){ const e = H.querySelector('.fhs'); e.innerHTML = stackFr(h); e.className = 'fhs ' + (f || ''); return; } }   // 연습: 루퍼드 대신 머리 아래 한 줄
+  say(stackFr(h), f);
+};
 // 문제 줄도 n/d를 위아래 분수로
 let FQ_LOCK = false;
 // 연습문제(2026-12-07): 루퍼드가 풀이 방법·힌트를 말하지 않음. 틀리면 "다시 해 보자"만, 정해진 횟수가 되면 정답만 보여 줌
 let FQUIET = false;
 const QW = '앗, 아니야! 다시 해 보자.';
 const fq = (hint, quiet) => FQUIET ? quiet : hint;   // 보물섬 문장제처럼 문제 줄에 이야기를 고정해 둘 때
-const fsetQ = (h, tag) => { if (!FQ_LOCK) setQ(String(h || '').replace(/([\d□]+)\/([\d□]+)/g, (m, a, b)=>frTxt(a, b)), tag); };
+let FQNO = 0;   // 연습 문제 번호 (그림 판 머리에 씀)
+const stackFr = h => String(h || '').replace(/([\d□]+)\/([\d□]+)/g, (m, a, b)=>frTxt(a, b));
+// 연습(FQUIET)일 때 그림 판 머리: 번호 · 문제(큰 글) + 아래 작은 한 줄(무엇을 누를지 · 맞았다/틀렸다)
+function fhead(){
+  const pl = screenEl.querySelector('.frscene'); if (!pl) return null;
+  let h = pl.querySelector('.frhead');
+  if (!h){ h = mk('frhead', null, null, `<div class=fhq><b class=fno></b><span class=fqt></span></div><div class=fhs></div>`, null, pl); pl.classList.add('pq'); }
+  return h;
+}
+const fsetQ = (h, tag) => {
+  if (FQ_LOCK) return;
+  if (FQUIET){ const H = fhead(); if (H){ H.querySelector('.fno').textContent = FQNO ? `${FQNO}.` : ''; H.querySelector('.fqt').innerHTML = stackFr(h); H.querySelector('.fhs').innerHTML = ''; return; } }
+  setQ(stackFr(h), tag);
+};
 const range = (a, b) => Array.from({length:b-a+1}, (_,i)=>a+i);
 const firstK = k => range(0, k-1);
 
@@ -882,6 +898,7 @@ async function fracGuided(isl, onDone){
 }
 async function fracPractice(isl, opts={}){
   const sg = ++SG, alive = () => sg === SG; clearTimers(); setCtrls(); FQUIET = true;
+  $('bottom').classList.add('pq'); setQ('');   // 루퍼드 자리를 비움 (버튼만 남김)
   const base = FRAC_SETS.practice[isl], data = Store.isl(isl), B = fracBoard(), prog = progDots(B.pr, base.length);
   const results = []; let i = 0, extra = 0;
   while (alive()){
@@ -889,7 +906,7 @@ async function fracPractice(isl, opts={}){
     const inSet = i < base.length, q = inSet ? base[i] : FRAC_GEN[isl]();
     if (!inSet) extra++;
     setProg(prog, results, inSet ? i : -1);
-    B.st.innerHTML = inSet ? `✏️ 연습 ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`;
+    B.st.innerHTML = inSet ? `✏️ 연습 ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`; FQNO = inSet ? i + 1 : base.length + extra;
     const L = FracScene.left();
     const r = await fracItem(q, {svg:L.svg, pad:B.pad, alive, lim:3, mixedPad:isl >= 4});
     if (!alive() || !r) return;

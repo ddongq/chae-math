@@ -42,8 +42,9 @@ function layoutAudit(){
 
   // 2. 글자 넘침
   const bub = $('bubble');
-  const msg = bub.querySelector('.msg');
-  if (bub.classList.contains('hasq')){ if (bub.scrollHeight > bub.clientHeight + 1) add('글자 넘침', bub, '문제 줄 + 말이 말풍선 높이를 넘음'); }
+  const msg = shown(bub) ? bub.querySelector('.msg') : null;   // 연습문제처럼 말풍선을 숨긴 화면은 건너뜀
+  if (!msg){ /* 숨긴 말풍선 */ }
+  else if (bub.classList.contains('hasq')){ if (bub.scrollHeight > bub.clientHeight + 1) add('글자 넘침', bub, '문제 줄 + 말이 말풍선 높이를 넘음'); }
   else if (msg && msg.offsetHeight > bub.clientHeight - 16) add('글자 넘침', bub, '말풍선 높이를 넘음');
   const ql = bub.querySelector('.qline'); if (ql && ql.scrollWidth > ql.clientWidth + 1) add('글자 넘침', ql, '문제 줄이 옆으로 넘침');
   document.querySelectorAll('.hcard, .chip, .gcell .ga, .echo button, .nitem, #eq, .tag, .disp, .pill, .hbtn, .choice, .rowlbl, #tabs button, .keys button, .status, .ncard, .cbtn').forEach(e=>{
