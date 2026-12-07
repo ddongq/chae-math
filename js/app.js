@@ -95,7 +95,7 @@ const currentIsland = () => { const L = openList(); for (const n of L) if (!Stor
 const dayOf = n => SEAD().list.indexOf(n) + 1;
 
 function resetScreen(){
-  SG++; abortAll(); clearTimers(); closeLesson(); setQ(''); if (typeof FQ_LOCK !== 'undefined') FQ_LOCK = false;
+  SG++; abortAll(); clearTimers(); closeLesson(); setQ(''); if (typeof FQ_LOCK !== 'undefined'){ FQ_LOCK = false; FQUIET = false; }
   screenEl.innerHTML = ''; fx.innerHTML = ''; ovEl.innerHTML = '';
   KEYPAD = null; $('bottom').classList.remove('wide'); $('tabs').className = ''; $('tabs').innerHTML = '';
   $('ctrls').innerHTML = '';

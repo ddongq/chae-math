@@ -150,7 +150,7 @@ async function openPractice(isl, opts={}){
     statusLine(q, inSet ? `✏️ ${train?'훈련':'연습'} ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`);
     bd.setProblem(q.a, q.b); bd.clearInk(); bd.unhl();
     const swapped = q.text !== `${q.a} × ${q.b}`;
-    say(`${train ? '공책에 따라 쓰고 풀어 봐!' : '세로셈으로 풀고 답을 입력해 줘!'}` + (swapped ? `<br><span style="font-size:19px">순서를 바꿔 <b>${q.a} × ${q.b}</b>로 세로셈해도 같아요.</span>` : '') + (train ? ' 다 풀면 답을 입력해 줘.' : ''));
+    say('풀어 봐!');   // 연습문제: 풀이 방법은 말하지 않음 (문제는 말풍선 윗줄)
     setCtrls();
     const t0 = Date.now();
     if (train){ const tm = setInterval(()=>{ const e = $('tmr'); if (e) e.textContent = `⏱ ${Math.round((Date.now()-t0)/1000)}초`; }, 500); TIMERS.push(tm); }
@@ -179,7 +179,7 @@ async function openPractice(isl, opts={}){
           try { await waitFixed(1300); } catch(e){ return; }
           if (sg === SG) resolve('no'); return;
         }
-        say(tries === 1 ? mistakeMsg(type, q.a, q.b) : `아직 아니야! <b>실수 찾기</b>나 <b>풀이 보기</b>를 눌러 볼까?<br><span style="font-size:19px">한 번 더 틀리면 정답을 알려 줄게.</span>`);
+        say(tries === 1 ? '앗, 아니야! 다시 해 보자.' : '아직 아니야! 한 번 더 해 보자.');   // 연습문제: 힌트 없이
         const two = mulModel(q.a, q.b).rows.length === 2;
         setCtrls(
           two ? btn('pill y sm', '🔍 실수 찾기', ()=>findMistake()) : null,

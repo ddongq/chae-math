@@ -14,7 +14,11 @@ const iya = n => fjo(n, '이야', '야');
 // 분수 바다의 말: 글 속 n/d를 위아래로 쌓은 분수로 바꿔 보여 줌
 const fsay = (h, f) => say(String(h).replace(/([\d□]+)\/([\d□]+)/g, (m, a, b)=>frTxt(a, b)), f);
 // 문제 줄도 n/d를 위아래 분수로
-let FQ_LOCK = false;   // 보물섬 문장제처럼 문제 줄에 이야기를 고정해 둘 때
+let FQ_LOCK = false;
+// 연습문제(2026-12-07): 루퍼드가 풀이 방법·힌트를 말하지 않음. 틀리면 "다시 해 보자"만, 정해진 횟수가 되면 정답만 보여 줌
+let FQUIET = false;
+const QW = '앗, 아니야! 다시 해 보자.';
+const fq = (hint, quiet) => FQUIET ? quiet : hint;   // 보물섬 문장제처럼 문제 줄에 이야기를 고정해 둘 때
 const fsetQ = (h, tag) => { if (!FQ_LOCK) setQ(String(h || '').replace(/([\d□]+)\/([\d□]+)/g, (m, a, b)=>frTxt(a, b)), tag); };
 const range = (a, b) => Array.from({length:b-a+1}, (_,i)=>a+i);
 const firstK = k => range(0, k-1);
@@ -98,7 +102,7 @@ async function fask(alive, opts, ans, why, label=String, where=null){
     const v = await fchips(where, opts, label);
     fdone(); if (!alive()) return null;
     if (v === ans){ SFX.right(); return t === 0; }
-    t++; SFX.wrong(); fsay(why(v) + (t >= 2 ? `<br>정답은 <b>${label(ans)}</b>!` : ''), 'comfort');
+    t++; SFX.wrong(); fsay(fq(why(v) + (t >= 2 ? `<br>정답은 <b>${label(ans)}</b>!` : ''), t >= 2 ? `정답은 <b>${label(ans)}</b>!` : QW), 'comfort');
     if (t >= 2){ await fwait(1400); return false; }
     await fwait(500); if (!alive()) return null;   // 두 번 빨리 눌러도 한 번만 틀린 걸로
   }
@@ -118,15 +122,15 @@ async function fpad(alive, pad, q, o={}){
     const type = isNum ? amountDiagnose(q, v.v) : fracJudge(q, v);
     if (type === 'ok'){ pad.mark(true); SFX.right(); return {ok:true, tries, first}; }
     if (type === 'same'){ if (++sames >= 3){ fsay(`값은 맞아! 이렇게 쓰면 돼: ${fracAnsTxt(q)}`, 'explain'); isNum ? pad.set(e.v) : pad.set(e.n, e.d, e.w); await fwait(1600); return {ok:true, tries:1, first:null}; }
-      fsay(fracSameMsg(q, v, sames), 'think'); await fwait(600); continue; }   // 값은 맞음 → 틀렸다고 하지 않음
+      fsay(fq(fracSameMsg(q, v, sames), '값은 맞아! 다른 모양으로 다시 써 볼까?'), 'think'); await fwait(600); continue; }   // 값은 맞음 → 틀렸다고 하지 않음
     tries++; if (!first) first = type; pad.mark(false); SFX.wrong();
     if (o.onWrong) o.onWrong(type, tries);
     if (tries >= lim){
-      fsay(`${fracWrongMsg(type, q)}<br>정답은 이거야: ${fracAnsTxt(q)} 같이 확인해 보자!`, 'comfort');
+      fsay(fq(`${fracWrongMsg(type, q)}<br>정답은 이거야: ${fracAnsTxt(q)} 같이 확인해 보자!`, `정답은 이거야: ${fracAnsTxt(q)}`), 'comfort');
       isNum ? pad.set(e.v) : pad.set(e.n, e.d, e.w); if (o.reveal) await o.reveal();
       await fwait(1800); return {ok:false, tries, first};
     }
-    fsay(fracWrongMsg(type, q) + (tries === lim-1 && lim > 2 ? ' 한 번 더 해 보자!' : ''), 'comfort');
+    fsay(fq(fracWrongMsg(type, q) + (tries === lim-1 && lim > 2 ? ' 한 번 더 해 보자!' : ''), QW), 'comfort');
     await fwait(700); if (!alive()) return null;   // 빨간 표시와 내가 쓴 답을 잠깐 보여 줌
   }
   return null;
@@ -439,8 +443,8 @@ async function fclassify(alive, svg, where, cards, lim){
       const v = await fchips(where, ['진분수', '가분수']); fdone(); if (!alive()) return null;
       if (v === ans){ SFX.right(); break; }
       t++; tries++; first = first || 'kind'; SFX.wrong();
-      if (t >= lim){ revealed = true; fsay(`${fracWrongMsg('kind')} ${n}/${d}${fjo(n,'은','는')} <b>${ans}</b>!`, 'comfort'); await fwait(1400); break; }
-      fsay(fracWrongMsg('kind'), 'comfort'); await fwait(500); if (!alive()) return null;
+      if (t >= lim){ revealed = true; fsay(fq(`${fracWrongMsg('kind')} `, '정답은 ') + `${n}/${d}${fjo(n,'은','는')} <b>${ans}</b>!`, 'comfort'); await fwait(1400); break; }
+      fsay(fq(fracWrongMsg('kind'), QW), 'comfort'); await fwait(500); if (!alive()) return null;
     }
     const k = ans === '진분수' ? 0 : 1, i = put[k]++;
     await C.move(bx[k] - 105 + (i % 4) * 70, by + 40 + Math.floor(i/4)*0, .42);
@@ -590,8 +594,8 @@ async function fsym(alive, where, q, lim, why){
     const v = await fchips(where, ['>', '=', '<'], x=>x); fdone(); if (!alive()) return null;
     if (v === ans){ SFX.right(); return {ok:true, tries:t, first:t ? 'compare' : null}; }
     t++; SFX.wrong();
-    if (t >= lim){ fsay(`${why || fracWrongMsg('compare')}<br>정답은 <b>${mixTxt(q.a)} ${ans} ${mixTxt(q.b)}</b>!`, 'comfort'); await fwait(1800); return {ok:false, tries:t, first:'compare'}; }
-    fsay(why || fracWrongMsg('compare'), 'comfort'); await fwait(500); if (!alive()) return null;
+    if (t >= lim){ fsay(fq(`${why || fracWrongMsg('compare')}<br>`, '') + `정답은 <b>${mixTxt(q.a)} ${ans} ${mixTxt(q.b)}</b>!`, 'comfort'); await fwait(1800); return {ok:false, tries:t, first:'compare'}; }
+    fsay(fq(why || fracWrongMsg('compare'), QW), 'comfort'); await fwait(500); if (!alive()) return null;
   }
   return null;
 }
@@ -657,13 +661,13 @@ FRAC_ITEM.shape = async (q, u) => {
     fsetQ('색칠한 부분을 분수로 써 봐');
     await P.cut(q.pieces); if (!u.alive()) return null;
     P.setSelected(firstK(q.colored));
-    fsay(u.guided ? '전체는 몇 조각으로 똑같이 나눴을까? 그게 <b>분모</b>야. 색칠한 조각 수는 <b>분자</b>!' : '색칠한 부분은 전체의 얼마일까? 분수로 써 봐.', 'think');
+    fsay(u.guided ? '전체는 몇 조각으로 똑같이 나눴을까? 그게 <b>분모</b>야. 색칠한 조각 수는 <b>분자</b>!' : '분수로 써 봐.', 'think');
     return fpad(u.alive, u.pad, q, {lim:u.lim, reveal:async()=>{ firstK(q.colored).forEach(i=>P.flash(i)); }});
   }
   // paint: 몇 조각으로 자를지 고르고 → 분자만큼 칠하기
   fsetQ(`${frTxt(q.colored, q.pieces)}만큼 색칠해 봐`);
   u.pad.numberMode(false); u.pad.set(q.colored, q.pieces);
-  fsay(u.guided ? `먼저 몇 조각으로 똑같이 자를까? <b>분모</b>가 전체를 똑같이 나눈 수야!` : '먼저 몇 조각으로 똑같이 자를지 골라 봐.', 'think');
+  fsay(u.guided ? `먼저 몇 조각으로 똑같이 자를까? <b>분모</b>가 전체를 똑같이 나눈 수야!` : '몇 조각으로 자를까?', 'think');
   let tries = 0, first = null, cutT = 0;
   while (u.alive()){
     fnow({wait:'opt', ans:`${q.pieces}조각`});
@@ -671,19 +675,19 @@ FRAC_ITEM.shape = async (q, u) => {
     fdone(); if (!u.alive()) return null;
     if (v === q.pieces){ SFX.right(); break; }
     tries++; cutT++; first = first || (v === q.colored ? 'swap' : 'other'); SFX.wrong();
-    if (cutT >= u.lim){ fsay(`분모가 <b>${q.pieces}</b>${fjo(q.pieces,'이니까','니까')} ${q.pieces}조각으로 잘라야 해!`, 'comfort'); await fwait(900); break; }
-    fsay(v === q.colored ? fracWrongMsg('swap', q) : `분모는 <b>${q.pieces}</b>${iya(q.pieces)}. 전체를 몇 조각으로 나눠야 할까?`, 'comfort');
+    if (cutT >= u.lim){ fsay(fq(`분모가 <b>${q.pieces}</b>${fjo(q.pieces,'이니까','니까')} ${q.pieces}조각으로 잘라야 해!`, `정답은 <b>${q.pieces}조각</b>!`), 'comfort'); await fwait(900); break; }
+    fsay(fq(v === q.colored ? fracWrongMsg('swap', q) : `분모는 <b>${q.pieces}</b>${iya(q.pieces)}. 전체를 몇 조각으로 나눠야 할까?`, QW), 'comfort');
     await fwait(500); if (!u.alive()) return null;
   }
   let paintT = 0;
   await P.cut(q.pieces); if (!u.alive()) return null;
-  fsay(u.guided ? `잘랐어! 이제 <b>분자</b>만큼, ${q.colored}조각을 눌러 색칠해 봐.` : `이제 ${frTxt(q.colored, q.pieces)}만큼 색칠하고 <b>다 칠했어</b>를 눌러!`, 'cheer');
+  fsay(u.guided ? `잘랐어! 이제 <b>분자</b>만큼, ${q.colored}조각을 눌러 색칠해 봐.` : '색칠하고 <b>다 칠했어</b>를 눌러!', 'cheer');
   while (u.alive()){
     const sel = await ftapDone(u.alive, P, firstK(q.colored)); if (!u.alive()) return null;
     if (sel.length === q.colored){ SFX.right(); return {ok:true, tries, first}; }
     tries++; paintT++; first = first || (sel.length === q.pieces - q.colored ? 'swap' : 'other'); SFX.wrong();
-    if (paintT >= u.lim){ P.setSelected(firstK(q.colored)); firstK(q.colored).forEach(i=>P.flash(i)); fsay(`분자가 <b>${q.colored}</b>이니까 ${q.colored}조각을 칠하면 돼. 이렇게!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
-    fsay(`지금 <b>${sel.length}조각</b>을 칠했어. 분자 <b>${q.colored}</b>만큼 칠해야 해!`, 'comfort'); await fwait(500); if (!u.alive()) return null;
+    if (paintT >= u.lim){ P.setSelected(firstK(q.colored)); firstK(q.colored).forEach(i=>P.flash(i)); fsay(fq(`분자가 <b>${q.colored}</b>이니까 ${q.colored}조각을 칠하면 돼. 이렇게!`, '정답은 이렇게!'), 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
+    fsay(fq(`지금 <b>${sel.length}조각</b>을 칠했어. 분자 <b>${q.colored}</b>만큼 칠해야 해!`, QW), 'comfort'); await fwait(500); if (!u.alive()) return null;
   }
   return null;
 };
@@ -691,15 +695,15 @@ FRAC_ITEM.equal = async (q, u) => {
   fsetQ('똑같이 나눈 것을 찾아 눌러 봐');
   const xs = [130, 370, 610], objs = q.cuts.map((ct, k)=>FracScene.Shape(u.svg, q.shape, xs[k], 300, 200));
   await Promise.all(q.cuts.map((ct, k)=>objs[k].cut(ct.pieces, {unequal:!ct.equal}))); if (!u.alive()) return null;
-  fsay('세 피자 중에서 <b>똑같이</b> 나눈 피자는 어느 것일까?', 'think');
+  fsay('골라 봐!', 'think');
   const ans = q.cuts.findIndex(ct=>ct.equal);
   let tries = 0, first = null;
   while (u.alive()){
     const k = await ftapPick(u.alive, objs, ans); if (!u.alive()) return null;
     if (k === ans){ SFX.right(); objs[k].items.forEach((_,i)=>objs[k].flash(i)); return {ok:true, tries, first}; }
     tries++; first = first || 'unequal'; SFX.wrong();
-    if (tries >= u.lim){ objs[ans].items.forEach((_,i)=>objs[ans].flash(i)); fsay('반짝이는 피자가 조각 크기가 모두 같아. 이것만 분수로 말할 수 있어!', 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
-    fsay(fracWrongMsg('unequal', q) + ' 조각들의 크기를 잘 봐!', 'comfort'); await fwait(500); if (!u.alive()) return null;
+    if (tries >= u.lim){ objs[ans].items.forEach((_,i)=>objs[ans].flash(i)); fsay(fq('반짝이는 피자가 조각 크기가 모두 같아. 이것만 분수로 말할 수 있어!', '정답은 반짝이는 피자야!'), 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
+    fsay(fq(fracWrongMsg('unequal', q) + ' 조각들의 크기를 잘 봐!', QW), 'comfort'); await fwait(500); if (!u.alive()) return null;
   }
   return null;
 };
@@ -709,15 +713,15 @@ FRAC_ITEM.unit = async (q, u) => {
   svgFrac(u.svg, 70, 220, 1, q.a); svgFrac(u.svg, 70, 410, 1, q.b);
   await Promise.all([A.cut(q.a), B.cut(q.b)]); if (!u.alive()) return null;
   A.setSelected([0]); B.setSelected([0]);
-  fsay('같은 초콜릿을 나눈 한 조각이야. 어느 쪽 조각이 더 클까?', 'think');
+  fsay('골라 봐!', 'think');
   const ans = q.a < q.b ? 0 : 1;
   let tries = 0, first = null;
   while (u.alive()){
     const k = await ftapPick(u.alive, [A, B], ans); if (!u.alive()) return null;
     if (unitDiagnose(q, k === 0 ? 'a' : 'b') === 'ok'){ SFX.right(); return {ok:true, tries, first}; }
     tries++; first = first || 'unit'; SFX.wrong();
-    if (tries >= u.lim){ [A, B][ans].flash(0); fsay(`${fracWrongMsg('unit', q)} 그래서 <b>1/${Math.min(q.a, q.b)}</b>이 더 커!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
-    fsay(fracWrongMsg('unit', q) + ' 칠한 조각의 길이를 비교해 봐!', 'comfort'); await fwait(500); if (!u.alive()) return null;
+    if (tries >= u.lim){ [A, B][ans].flash(0); fsay(fq(`${fracWrongMsg('unit', q)} 그래서 `, '정답은 ') + `<b>1/${Math.min(q.a, q.b)}</b>이 더 커!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
+    fsay(fq(fracWrongMsg('unit', q) + ' 칠한 조각의 길이를 비교해 봐!', QW), 'comfort'); await fwait(500); if (!u.alive()) return null;
   }
   return null;
 };
@@ -727,7 +731,7 @@ FRAC_ITEM.group = async (q, u) => {
   fsetQ(read ? `${q.total}${fjo(q.total,'을','를')} <b>${q.size}개씩</b> 묶으면 ${q.part}${fjo(q.part,'은','는')} ${q.total}의 몇 분의 몇?`
                          : `${q.total}의 ${frTxt(e.n, e.d)}만큼 칠해 봐 (<b>${q.size}개씩</b> 묶기)`);
   if (!read){ u.pad.numberMode(false); u.pad.set(e.n, e.d); }
-  fsay(`먼저 사탕을 <b>${q.size}개씩</b> 묶어 볼까?`, 'think');
+  fsay(u.guided ? `먼저 사탕을 <b>${q.size}개씩</b> 묶어 볼까?` : '몇 개씩 묶을까?', 'think');
   let tries = 0, first = null;
   await fask(u.alive, [...new Set([2,3,4,5,6, q.size])].filter(x=>x < q.total).sort((a,b)=>a-b), q.size, ()=> `문제에서 <b>${q.size}개씩</b> 묶으라고 했어!`, v=>`${v}개씩`, u.svg.parentNode);
   if (!u.alive()) return null;
@@ -739,16 +743,16 @@ FRAC_ITEM.group = async (q, u) => {
       fsay('빨간 사탕 묶음을 모두 눌러 봐!', 'think');
       await ftapGood(u.alive, C, firstK(e.n), ()=> '그 묶음에는 빨간 사탕이 없어!'); if (!u.alive()) return null;
       fsay(`전체 <b>${e.d}묶음</b> 중 <b>${e.n}묶음</b>이야. 분수로 써 봐! 분모부터.`, 'think');
-    } else fsay('빨간 사탕은 전체의 몇 분의 몇일까? <b>묶음</b>으로 세어서 써 봐.', 'think');
+    } else fsay('분수로 써 봐.', 'think');
     return fpad(u.alive, u.pad, q, {lim:u.lim, reveal:async()=>{ C.setSelected(firstK(e.n)); firstK(e.n).forEach(i=>C.flash(i)); }});
   }
-  fsay(`${frTxt(e.n, e.d)}만큼이면 몇 묶음을 칠해야 할까? 묶음을 눌러 칠하고 <b>다 칠했어</b>를 눌러!`, 'think');
+  fsay(u.guided ? `${frTxt(e.n, e.d)}만큼이면 몇 묶음을 칠해야 할까? 묶음을 눌러 칠하고 <b>다 칠했어</b>를 눌러!` : '묶음을 눌러 칠하고 <b>다 칠했어</b>를 눌러!', 'think');
   while (u.alive()){
     const sel = await ftapDone(u.alive, C, firstK(e.n)); if (!u.alive()) return null;
     if (sel.length === e.n){ SFX.right(); return {ok:true, tries, first}; }
     tries++; first = first || (sel.length * q.size === e.n ? 'count' : sel.length === e.d - e.n ? 'swap' : 'other'); SFX.wrong();
-    if (tries >= u.lim){ C.setSelected(firstK(e.n)); firstK(e.n).forEach(i=>C.flash(i)); fsay(`전체 ${e.d}묶음 중 <b>${e.n}묶음</b>을 칠하면 돼. 이렇게!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
-    fsay(`지금 <b>${sel.length}묶음</b>을 칠했어. 분자 <b>${e.n}</b>만큼, ${e.n}묶음을 칠해야 해!`, 'comfort'); await fwait(500); if (!u.alive()) return null;
+    if (tries >= u.lim){ C.setSelected(firstK(e.n)); firstK(e.n).forEach(i=>C.flash(i)); fsay(fq(`전체 ${e.d}묶음 중 <b>${e.n}묶음</b>을 칠하면 돼. 이렇게!`, '정답은 이렇게!'), 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
+    fsay(fq(`지금 <b>${sel.length}묶음</b>을 칠했어. 분자 <b>${e.n}</b>만큼, ${e.n}묶음을 칠해야 해!`, QW), 'comfort'); await fwait(500); if (!u.alive()) return null;
   }
   return null;
 };
@@ -758,17 +762,17 @@ FRAC_ITEM.amount = async (q, u) => {
   let obj;
   if (cm){
     obj = FracScene.Ruler(u.svg, q.total, {x:60, y:220, w:600});
-    fsay(u.guided ? `분모가 <b>${q.d}</b>${iya(q.d)}. 막대를 몇 칸으로 똑같이 나눌까?` : '막대를 몇 칸으로 똑같이 나눌까?', 'think');
+    fsay(u.guided ? `분모가 <b>${q.d}</b>${iya(q.d)}. 막대를 몇 칸으로 똑같이 나눌까?` : '몇 칸으로 나눌까?', 'think');
     await fask(u.alive, [...new Set([2,3,4,5,6,8, q.d])].filter(x=>x <= q.total).sort((a,b)=>a-b), q.d, ()=> `분모가 <b>${q.d}</b>${fjo(q.d,'이니까','니까')} 똑같이 ${q.d}칸으로 나눠야 해!`, v=>`${v}칸`, u.svg.parentNode); if (!u.alive()) return null;
     await obj.cut(q.d); if (!u.alive()) return null; obj.showLen(true);
-    fsay(u.guided ? `한 칸은 <b>${one}cm</b>야. 분자만큼 <b>${q.n}칸</b>을 눌러 칠해 봐!` : `분자만큼 칸을 눌러 칠해 봐!`, 'cheer');
+    fsay(u.guided ? `한 칸은 <b>${one}cm</b>야. 분자만큼 <b>${q.n}칸</b>을 눌러 칠해 봐!` : '칸을 눌러 칠해 봐!', 'cheer');
   } else {
     const C = FracScene.Candies(u.svg, q.total, {x:60, y:56, w:620});
-    fsay(u.guided ? `분모가 <b>${q.d}</b>${iya(q.d)}. 바구니 몇 개에 똑같이 나눠 담을까?` : '바구니 몇 개에 똑같이 나눠 담을까?', 'think');
+    fsay(u.guided ? `분모가 <b>${q.d}</b>${iya(q.d)}. 바구니 몇 개에 똑같이 나눠 담을까?` : '바구니 몇 개에 나눠 담을까?', 'think');
     await fask(u.alive, [...new Set([2,3,4,5,6, q.d])].sort((a,b)=>a-b), q.d, ()=> `분모가 <b>${q.d}</b>${fjo(q.d,'이니까','니까')} 바구니 ${q.d}개에 똑같이 나눠 담아야 해!`, v=>`바구니 ${v}개`, u.svg.parentNode); if (!u.alive()) return null;
     obj = FracScene.Baskets(u.svg, q.d, {x:60, y:250, w:620});
     await obj.deal(C); if (!u.alive()) return null;
-    fsay(u.guided ? `한 바구니에 <b>${one}개</b>씩! 분자만큼 바구니 <b>${q.n}개</b>를 눌러 가져와 봐.` : '분자만큼 바구니를 눌러 가져와 봐!', 'cheer');
+    fsay(u.guided ? `한 바구니에 <b>${one}개</b>씩! 분자만큼 바구니 <b>${q.n}개</b>를 눌러 가져와 봐.` : '바구니를 눌러 가져와 봐!', 'cheer');
   }
   await ftapUntil(u.alive, obj, q.n); if (!u.alive()) return null;
   fsay(cm ? '칠한 길이는 몇 cm일까?' : '가져온 사탕은 모두 몇 개일까?', 'think');
@@ -786,9 +790,9 @@ FRAC_ITEM.whole = async (q, u) => {
   fsetQ(q.text);
   const P = FracScene.Pizzas(u.svg, q.w, q.d, {x:40, y:290, w:660, size:Math.min(240, 620/q.w - 24)});
   await Promise.all(P.shapes.map(S=>S.cut(1))); if (!u.alive()) return null; P.shapes.forEach(S=>S.setSelected([0]));
-  fsay(`피자 <b>${q.w}판</b>이야. 한 판씩 눌러서 <b>${q.d}조각</b>으로 잘라 봐!`, 'cheer');
+  fsay(u.guided ? `피자 <b>${q.w}판</b>이야. 한 판씩 눌러서 <b>${q.d}조각</b>으로 잘라 봐!` : '한 판씩 눌러 잘라 봐!', 'cheer');
   await fsplitAll(u.alive, P, q.d); if (!u.alive()) return null;
-  fsay(`1/${q.d} 조각이 모두 몇 개일까? 분수로 써 봐.`, 'think');
+  fsay(u.guided ? `1/${q.d} 조각이 모두 몇 개일까? 분수로 써 봐.` : '분수로 써 봐.', 'think');
   return fpad(u.alive, u.pad, q, {lim:u.lim, mixedPad:u.mixedPad});
 };
 FRAC_ITEM.kindAsk = async (q, u) => {
@@ -796,7 +800,7 @@ FRAC_ITEM.kindAsk = async (q, u) => {
   const units = Math.max(1, Math.ceil(q.n / q.d)), B = FracScene.FracBars(u.svg, q.n, q.d, units, {x:140, y:250, w:540});
   svgFrac(u.svg, 70, 250, q.n, q.d);
   await B.draw(); if (!u.alive()) return null;
-  fsay('분자와 분모를 비교해 봐. 진분수일까, 가분수일까?', 'think');
+  fsay(u.guided ? '분자와 분모를 비교해 봐. 진분수일까, 가분수일까?' : '진분수일까, 가분수일까?', 'think');
   const ans = kindOf(q.n, q.d) === 'proper' ? '진분수' : '가분수';
   let tries = 0, first = null;
   while (u.alive()){
@@ -804,8 +808,8 @@ FRAC_ITEM.kindAsk = async (q, u) => {
     const v = await fchips(u.svg.parentNode, ['진분수', '가분수']); fdone(); if (!u.alive()) return null;
     if (v === ans){ SFX.right(); return {ok:true, tries, first}; }
     tries++; first = first || 'kind'; SFX.wrong();
-    if (tries >= u.lim){ fsay(`${fracWrongMsg('kind')} ${q.n}/${q.d}${fjo(q.n,'은','는')} <b>${ans}</b>!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
-    fsay(fracWrongMsg('kind'), 'comfort'); await fwait(500); if (!u.alive()) return null;
+    if (tries >= u.lim){ fsay(fq(`${fracWrongMsg('kind')} `, '정답은 ') + `${q.n}/${q.d}${fjo(q.n,'은','는')} <b>${ans}</b>!`, 'comfort'); await fwait(1800); return {ok:false, tries, first}; }
+    fsay(fq(fracWrongMsg('kind'), QW), 'comfort'); await fwait(500); if (!u.alive()) return null;
   }
   return null;
 };
@@ -816,7 +820,7 @@ FRAC_ITEM.toMixed = async (q, u) => {
   const P = FracScene.Pizzas(u.svg, cnt, q.d, {x:40, y:370, w:660, size:Math.min(180, 620/cnt - 24)}); u.svg.appendChild(Lo.g); await P.cutAll(); if (!u.alive()) return null;
   fsay(u.guided ? `1/${q.d} 조각 ${q.n}개를 한 판씩 모아 봐. 한 판에 <b>${q.d}조각</b>!` : '조각을 한 판씩 모아 봐!', 'cheer');
   await fgatherBtn(u.alive, Lo, P, q.d); if (!u.alive()) return null;
-  fsay(u.guided ? `한 판이 몇 개, 남은 조각은 몇 개야? <b>자연수 칸</b>부터 써 봐.` : '대분수로 써 봐. 자연수 칸부터!', 'think');
+  fsay(u.guided ? `한 판이 몇 개, 남은 조각은 몇 개야? <b>자연수 칸</b>부터 써 봐.` : '대분수로 써 봐.', 'think');
   return fpad(u.alive, u.pad, q, {lim:u.lim, mixedPad:true, reveal:async()=>P.shapes.forEach((_,p)=>P.flash(p))});
 };
 FRAC_ITEM.toImproper = async (q, u) => {
@@ -824,7 +828,7 @@ FRAC_ITEM.toImproper = async (q, u) => {
   const P = FracScene.Pizzas(u.svg, q.w + 1, q.d, {x:40, y:290, w:660, size:Math.min(210, 620/(q.w+1) - 24)});
   await Promise.all(P.shapes.map((S, p)=>S.cut(p < q.w ? 1 : q.d))); if (!u.alive()) return null;
   P.shapes.forEach((S, p)=>S.setSelected(p < q.w ? [0] : firstK(q.n)));
-  fsay(u.guided ? `한 판씩 눌러서 <b>${q.d}조각</b>으로 풀어 봐! 그다음 조각이 모두 몇 개인지 세어 봐.` : `한 판씩 눌러 ${q.d}조각으로 풀어 봐!`, 'cheer');
+  fsay(u.guided ? `한 판씩 눌러서 <b>${q.d}조각</b>으로 풀어 봐! 그다음 조각이 모두 몇 개인지 세어 봐.` : '한 판씩 눌러 풀어 봐!', 'cheer');
   await fsplitAll(u.alive, P, q.d, q.w); if (!u.alive()) return null;
   fsay(u.guided ? `1/${q.d} 조각이 모두 몇 개야? ${q.w} × ${q.d} + ${q.n}! 가분수로 써 봐.` : '가분수로 써 봐.', 'think');
   return fpad(u.alive, u.pad, q, {lim:u.lim, mixedPad:true});
@@ -877,7 +881,7 @@ async function fracGuided(isl, onDone){
   if (alive()) onDone && onDone();
 }
 async function fracPractice(isl, opts={}){
-  const sg = ++SG, alive = () => sg === SG; clearTimers(); setCtrls();
+  const sg = ++SG, alive = () => sg === SG; clearTimers(); setCtrls(); FQUIET = true;
   const base = FRAC_SETS.practice[isl], data = Store.isl(isl), B = fracBoard(), prog = progDots(B.pr, base.length);
   const results = []; let i = 0, extra = 0;
   while (alive()){
@@ -909,7 +913,7 @@ async function fracPractice(isl, opts={}){
 
 /* ---------- 분수 바다 단계 연결 ---------- */
 function fracPhase(n, key){
-  FQ_LOCK = false;
+  FQ_LOCK = false; FQUIET = false;
   if (key === 'lesson')   return safe(fracLesson)(n, ()=>openPhase(n, 'guided'));
   if (key === 'guided')   return safe(fracGuided)(n, ()=>openPhase(n, 'practice'));
   if (key === 'practice') return safe(fracPractice)(n, {onTreasure:()=>openPhase(n, 'treasure')});

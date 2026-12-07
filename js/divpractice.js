@@ -265,8 +265,7 @@ async function divPractice(isl, opts={}){
     st.innerHTML = inSet ? `✏️ 연습 ${i+1} / ${base.length}` : `✏️ 더 풀기 ${extra}`; setQ(`${q.text} = ?`);
     bd.setProblem(q.a, q.d); bd.clearInk();
     const Q = Math.floor(q.a/q.d), R = q.a % q.d;
-    say(isl === 0 && i === 0 && inSet ? `왼쪽 공책은 나눗셈을 <b>세로로 쓰는 모양</b>이야. 괄호 안이 나누어지는 수, 왼쪽이 나누는 수, 몫은 위에 써. <b>${q.text} = ?</b> 몫을 입력해 줘.`
-        : `${withR ? '공책에 풀고, <b>몫</b>을 먼저 쓴 다음 <b>나머지</b>를 써.' : '공책에 풀고 <b>몫</b>을 입력해 줘.'}`);   // 문제는 말풍선 윗줄에 있음
+    say(withR ? '풀어 봐! 몫을 쓰고, 다음에 나머지를 써.' : '풀어 봐!');   // 연습문제: 풀이 방법은 말하지 않음 (입력 순서만)
     let tries = 0, first = null, revealed = false, help = 'none';
     const outcome = await (async ()=>{
       let preQ = null, keepQ = null, preR = null;
@@ -286,7 +285,7 @@ async function divPractice(isl, opts={}){
         if (tries === 1){ first = type; Store.mistake(type); }
         if (tries >= 3){ say(`세 번이나 도전했어, 멋져! 이번엔 정답을 같이 보자.`, 'comfort'); await waitFixed(INSTANT ? 0 : 1200); help = 'sol'; return 'no'; }
         const onlyR = withR && qa === Q;   // 몫은 맞음
-        say((tries === 1 ? divMistakeMsg(type, q.a, q.d) : `아직 아니야! <b>실수 찾기</b>나 <b>풀이 보기</b>를 눌러 볼까? 한 번 더 틀리면 정답을 알려 줄게.`)
+        say((tries === 1 ? '앗, 아니야! 다시 해 보자.' : '아직 아니야! 한 번 더 해 보자.')   // 연습문제: 힌트 없이 (아래는 다시 쓸 칸 안내)
           + (onlyR ? ` 몫 <b>${Q}</b>는 그대로 두고 <b>나머지만</b> 다시 써 봐.` : withR ? ` <b>몫부터</b> 다시 써 봐.` : ''));
         const choice = await new Promise(res=>{ setCtrls(btn('pill y sm', '🔍 실수 찾기', ()=>{ kp.cancel(); res('find'); }), btn('pill w sm', '👀 풀이 보기', ()=>{ kp.cancel(); res('sol'); })); kp.wait(onlyR ? `몫 ${Q} · 나머지를 다시` : withR ? '몫부터 다시 입력해요' : '다시 입력해요').then(v=>{ if (v !== undefined) res({retry:v}); }); });
         if (!alive()) return null;
@@ -348,16 +347,16 @@ async function divCheckPractice(isl, opts={}){
     const c = CHECK_SET[i], val = c.d*c.q + c.r, good = val === c.a && c.r < c.d;
     setProg(prog, results, i); st.innerHTML = `🔍 확인 ${i+1} / ${CHECK_SET.length}`;
     bd.setProblem(c.a, c.d); bd.clearInk();
-    say(`친구의 답: <b>${c.a} ÷ ${c.d} = ${c.q} … ${c.r}</b>. 먼저 <b>${c.d} × ${c.q} + ${c.r}</b>${J(c.r,'을','를')} 계산해 봐!`, 'think');
+    setQ(`친구의 답 ${c.a} ÷ ${c.d} = ${c.q} … ${c.r} · 확인: ${c.d} × ${c.q} + ${c.r} = ?`, '확인'); say('풀어 봐!', 'think');   // 연습문제: 문제는 문제 줄에, 방법 안내 없음
     let t = 0, clean = true;
     while (alive()){
       const v = await kp.wait('확인 계산'); if (!alive()) return;
       if (v === val){ kp.mark(true); SFX.right(); break; }
       kp.mark(false); SFX.wrong(); t++; clean = false;
-      if (t >= 2){ say(`${c.d} × ${c.q} = ${c.d*c.q}, 여기에 ${c.r}${J(c.r,'을','를')} 더하면 <b>${val}</b>!`, 'comfort'); await waitFixed(INSTANT ? 0 : 1300); break; }
-      say(`곱하기 먼저, 그다음 나머지를 더해!`, 'comfort');
+      if (t >= 2){ say(`정답은 <b>${val}</b>!`, 'comfort'); await waitFixed(INSTANT ? 0 : 1300); break; }
+      say('앗, 아니야! 다시 해 보자.', 'comfort');
     }
-    say(`<b>${val}</b>${J(val,'은','는')} ${val === c.a ? '처음 수와 같아.' : `처음 수 ${c.a}${J(c.a,'과','와')} 달라!`} 나머지 <b class=r>${c.r}</b>도 잘 봐. 친구의 답은 맞을까?`, 'think');
+    setQ(`친구의 답: ${c.a} ÷ ${c.d} = ${c.q} … ${c.r}`, '확인'); say('친구의 답은 맞을까?', 'think');
     const ans = await new Promise(res=>setCtrls(btn('pill opt', '⭕ 맞아요', ()=>res(true)), btn('pill opt', '❌ 틀려요', ()=>res(false)))); if (!alive()) return; setCtrls();
     if (ans === good){ SFX.right(); say(good ? `맞아! 확인해 보니 바른 계산이야.` : `맞아, 틀린 답이야! ${c.r >= c.d ? '나머지가 나누는 수보다 크면 한 번 더 나눌 수 있어.' : '확인한 수가 처음 수와 다르니까.'}`, 'praise'); Store.ev('verify.inverse', {a:c.a, d:c.d}); }
     else { SFX.wrong(); clean = false; Store.mistake(c.r >= c.d ? 'rem' : 'other'); say(good ? `확인한 수가 처음 수와 같고 나머지도 작으니 <b>맞는</b> 계산이야.` : `확인해 보면 ${c.r >= c.d ? '나머지가 나누는 수보다 커서' : '처음 수와 달라서'} <b>틀린</b> 계산이야.`, 'comfort'); }
