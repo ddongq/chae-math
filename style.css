@@ -522,3 +522,8 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .frhead .fno{color:#C08A2A;margin-right:10px}
 .frhead .fhs{font-size:17px;font-weight:800;color:#9A6A3A;margin-top:4px;min-height:22px}
 .frhead .fhs.comfort{color:var(--red)} .frhead .fhs.praise,.frhead .fhs.cheer{color:var(--green)}
+/* 연습 문제 머리: 번호 칸을 일정한 폭으로, 아래 한 줄은 문제 글 첫 글자에 맞춤 (2026-12-07 시안 A) */
+.frhead .fhq{display:flex;align-items:baseline}
+.frhead .fno{flex:none;width:46px;margin-right:0}
+.frhead .fqt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.frhead .fhs{padding-left:46px}
