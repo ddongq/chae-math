@@ -77,7 +77,7 @@ async function openGuided(isl, onDone){
     st.innerHTML = `✋ 따라 풀기 ${i+1} / ${list.length}`; setQ(`${q.text} = ?`);
     bd.setProblem(q.a, q.b);
     const {S} = solutionStages(q.a, q.b);
-    say(`따라 풀기 ${i+1}번! 셈이가 칸마다 물어볼게. 노란 칸에 들어갈 수를 입력해 줘!`);
+    say(`따라 풀기 ${i+1}번! 루퍼드가 칸마다 물어볼게. 노란 칸에 들어갈 수를 입력해 줘!`);
     setCtrls();
     try { await waitFixed(1600); } catch(e){ return; }
     if (sg !== SG) return;
