@@ -187,6 +187,8 @@ const Store = {
 };
 Store.load();
 const NM = () => Store.d.name;
+// 글 속 이름 넣기: {n아} → 채원아·지아야, {n이} → 채원이·지아, {n} → 채원
+const putName = h => h.replace(/\{n(아|이)?\}/g, (m, k) => NM() + (k === '아' ? J(NM(),'아','야') : k === '이' ? J(NM(),'이','') : ''));
 
 /* ---------- 만들기 도우미 ---------- */
 function mk(cls, x, y, html='', id, parent=fx){
@@ -238,9 +240,9 @@ function fitBubble(){
    루퍼드 말(아랫줄)이 힌트·칭찬으로 바뀌어도 문제는 그대로 남는다. 화면을 바꾸면 resetScreen이 지운다. */
 let QLINE = '', QTAG = '', LASTSAY = null;
 function renderBubble(){
-  const b = $('bubble'), h = LASTSAY ? breakSentences(LASTSAY.replace(/\{n\}/g, NM())) : '';
+  const b = $('bubble'), h = LASTSAY ? breakSentences(putName(LASTSAY)) : '';
   b.classList.toggle('hasq', !!QLINE);
-  b.innerHTML = (QLINE ? `<div class=qline>${QTAG ? `<span class=qtag>${QTAG}</span>` : ''}<span class=qtx>${QLINE.replace(/\{n\}/g, NM())}</span></div>` : '') + '<div class=msg>'+h+'</div>';
+  b.innerHTML = (QLINE ? `<div class=qline>${QTAG ? `<span class=qtag>${QTAG}</span>` : ''}<span class=qtx>${putName(QLINE)}</span></div>` : '') + '<div class=msg>'+h+'</div>';
   fitBubble();
 }
 function setQ(html, tag='문제'){

@@ -26,7 +26,7 @@ async function simpleSolve(bd, kp, q, sg){
 function nextBtn(label='다음 ▶'){ return new Promise(res=>setCtrls(btn('pill', label, res))); }
 function applyDone(key, onDone){
   Store.mark(6, key); SFX.fanfare(); confetti(30, 1220);
-  say(`<b>${APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n} 대장님!`);
+  say(`<b>${APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n아}!`);
   setCtrls(btn('pill nudge', '다음 활동 ▶', ()=>onDone && onDone()));
 }
 const APPLY_NAME = {wp:'📖 문장제', blank:'🔍 빈칸 추리', cards:'🃏 숫자카드', est:'⚖️ 어림·오답 찾기'};

@@ -559,7 +559,7 @@ async function showGrading(R, instant){
     } catch(e){ return; }
     if (sg !== SG) return;
   }
-  const msg = R.score === 100 ? `<b>100점</b>! 완벽해, {n} 대장님! 🎉` : R.score >= 90 ? `<b>${R.score}점</b>! 정말 훌륭해! 틀린 ${wrongN}문제만 다시 보면 완벽!`
+  const msg = R.score === 100 ? `<b>100점</b>! 완벽해, {n아}! 🎉` : R.score >= 90 ? `<b>${R.score}점</b>! 정말 훌륭해! 틀린 ${wrongN}문제만 다시 보면 완벽!`
             : R.score >= 70 ? `<b>${R.score}점</b>! 잘했어. <b>약점 분석</b>을 보고 틀린 문제를 다시 풀어 볼까?` : `<b>${R.score}점</b>. 괜찮아! 틀린 문제를 다시 풀면 실력이 쑥쑥 올라.`;
   const blankN = R.ans.filter(a=>a === null || a === undefined).length;
   say(msg + ` <span style="font-size:19px">(걸린 시간 ${minsec(R.used)}${blankN ? ` · 안 푼 문제 ${blankN}개` : ''})</span>`);
@@ -602,7 +602,7 @@ function showAnalysis(R){
   const adv = !wu && !wc ? '모든 문제를 맞혔어요! 🎉 문제은행에서 새로운 문제에 도전해 보세요.'
     : [wu ? `<b>${UNITS[wu.k].no} ${UNITS[wu.k].short}</b> — ${UNIT_TIP[wu.k]}` : '', wc ? `<b>${CATS[wc.k]}</b> — ${CAT_TIP[wc.k]}` : '', dtxt ? `<b>이번 시험의 계산 실수</b> — ${dtxt}` : ''].filter(Boolean).join('<br>');
   mk('advice', null, null, `<div class=adt>💡 이렇게 해 봐요</div>${adv}`, null, pf);
-  say(!wu && !wc ? '약한 곳이 없어! 대단해, {n} 대장님!' : `막대가 짧은 곳이 약한 부분이야. <b>${UNITS[wu ? wu.k : 5].short}</b>부터 다시 연습해 볼까?`);
+  say(!wu && !wc ? '약한 곳이 없어! 대단해, {n아}!' : `막대가 짧은 곳이 약한 부분이야. <b>${UNITS[wu ? wu.k : 5].short}</b>부터 다시 연습해 볼까?`);
   resultCtrls(R, 'analysis');
 }
 

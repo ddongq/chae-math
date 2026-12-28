@@ -371,7 +371,7 @@ async function divCheckPractice(isl, opts={}){
 /* ---------- 나눗셈 보물섬 활동 ---------- */
 function divApplyDone(key, onDone){
   Store.mark(7, key); SFX.fanfare(); confetti(30, 1220);
-  say(`<b>${DIV_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n} 대장님!`, 'praise');
+  say(`<b>${DIV_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n아}!`, 'praise');
   setCtrls(btn('pill nudge', '다음 활동 ▶', ()=>onDone && onDone()));
 }
 const DIV_APPLY_NAME = {wp:'📖 문장제', blank:'🔍 빈칸 추리', cards:'🃏 숫자카드', est:'⚖️ 어림'};

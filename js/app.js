@@ -150,9 +150,9 @@ function openMap(opt={}){
   const tr = mk('trophies', null, null, '보물 ' + SEAD().list.map(n=>`<span class="${Store.isl(n).treasure?'got':''}">${ISL[n].prize}</span>`).join(''), null, screenEl);
   const pb = btn('hbtn', '🔒 부모님', ()=>askPin(openParent), screenEl); css(pb, {left:'1000px', top:'588px', position:'absolute'});
   const openDone = openList().every(n=>Store.isl(n).treasure), allDone = openDone && !SEAD().list.some(isSoon);
-  say(allDone ? `{n} 대장님, 모든 섬을 정복했어! 👑 복습하고 싶은 섬을 골라 봐.`
-      : openDone ? `{n} 대장님, 열린 섬을 모두 정복했어! 다음 섬은 학교에서 배우면 열려. 복습하고 싶은 섬을 골라 봐.`
-      : `{n} 대장님, 오늘은 <b>${dayOf(cur)}일차 ${ISL[cur].name}</b>${J(ISL[cur].name,'을','를')} 탐험할 차례야! 섬을 눌러 출발!`);
+  say(allDone ? `{n아}, 모든 섬을 정복했어! 👑 복습하고 싶은 섬을 골라 봐.`
+      : openDone ? `{n아}, 열린 섬을 모두 정복했어! 다음 섬은 학교에서 배우면 열려. 복습하고 싶은 섬을 골라 봐.`
+      : `{n아}, 오늘은 <b>${dayOf(cur)}일차 ${ISL[cur].name}</b>${J(ISL[cur].name,'을','를')} 탐험할 차례야! 섬을 눌러 출발!`);
   setCtrls(btn('pill nudge', allDone ? '👑 인증서 보기' : `${ISL[cur].icon} 출발!`, ()=> allDone ? showCert() : openIsland(cur)));
   if ((Store.sea === 'div' && !Store.d.divGate) || (Store.sea === 'frac' && !Store.d.fracGate) || (Store.sea === 'lw' && !Store.d.lwGate)) showSeaGate();   // 지도 버튼 다음에 띄워야 환영 화면 버튼이 남는다 (버튼을 눌러야 본 것으로 저장)
 }
@@ -295,7 +295,7 @@ async function openTreasure(n){
   if (isl.treasure){
     I.code.split('').forEach((d,i)=>$('l'+i).textContent = d);
     css($('lid'), {transform:'rotateX(74deg)'}); $('glow').style.opacity = 1; $('prize').style.opacity = 1; $('mk').remove();
-    say(`${I.prizeName} ${I.prize}${J(I.prizeName, '은', '는')} 벌써 {n} 대장님 거야!`);
+    say(`${I.prizeName} ${I.prize}${J(I.prizeName, '은', '는')} 벌써 {n이} 거야!`);
     setCtrls(btn('pill', '🗺 지도로', ()=>openMap()), isLast(n) ? btn('pill y', '👑 인증서', showCert) : null);
     return;
   }
@@ -377,7 +377,7 @@ async function openTreasure(n){
   const nx0 = nextIsl(n), soonNext = nx0 !== null && isSoon(nx0), nx = soonNext ? null : nx0;   // 다음 섬이 준비 중이면 '열렸어' 대신 지도로
   $('omsg').innerHTML = `${I.prizeName} ${I.prize} 획득!`;
   $('osub').innerHTML = soonNext ? '다음 섬은 학교에서 배우면 열려!' : nx !== null ? `다음 섬 <b>${ISL[nx].icon} ${ISL[nx].name}</b>이 열렸어!` : '모든 섬을 정복했어!';
-  say(soonNext ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n} 대장님, ${I.name} 정복! 다음 섬은 학교에서 배우면 열어 줄게.` : nx !== null ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n} 대장님, ${I.name} 정복! 다음 섬으로 가 볼까?` : `찰칵! <b>${SEAD().crown}</b>${J(SEAD().crown,'을','를')} 찾았어! 👑 {n} 대장님은 이제 <b>${SEAD().master} 탐험대장</b>이야!`, 'praise');
+  say(soonNext ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n아}, ${I.name} 정복! 다음 섬은 학교에서 배우면 열어 줄게.` : nx !== null ? `찰칵! <b>${I.prizeName}</b>${J(I.prizeName,'을','를')} 찾았어! {n아}, ${I.name} 정복! 다음 섬으로 가 볼까?` : `찰칵! <b>${SEAD().crown}</b>${J(SEAD().crown,'을','를')} 찾았어! 👑 {n이}는 이제 <b>${SEAD().master}</b>야!`, 'praise');
   setCtrls(btn('pill nudge', soonNext ? '🗺 지도로' : nx !== null ? '⛵ 다음 섬으로' : '👑 인증서 받기', ()=> soonNext ? openMap() : nx !== null ? openMap({moveFrom:n}) : showCert()));
 }
 function showCert(){
@@ -385,12 +385,12 @@ function showCert(){
   const D = SEAD();
   $('title').innerHTML = `👑 ${D.master}`; $('tabs').innerHTML = '';
   const bg = mk('ovbg', null, null, `<div class="cert"><img class="certpic" src="img/char/scene_certificate.webp" alt="">
-    <h3>${D.master} 탐험대장 인증서</h3>
-    <p><b style="font-size:34px">${NM()}</b> 대장님은<br>${D.name}의 섬 ${D.list.length}개를 모두 탐험하고<br>${D.what}을 정복했습니다.</p>
+    <h3>${D.master} 인증서</h3>
+    <p><b style="font-size:34px">${putName('{n이}')}</b>는<br>${D.name}의 섬 ${D.list.length}개를 모두 탐험하고<br>${D.what}을 정복했습니다.</p>
     <p style="font-size:30px">${D.list.map(n=>ISL[n].prize).join(' ')}</p>
     <p style="font-size:18px;color:#8A6A3A">${new Date().toLocaleDateString('ko-KR')} · 루퍼드 드림 🐾</p></div>`, null, ovEl);
   SFX.fanfare(); confetti(30, 1220, ovEl);
-  say(`정말 대단해, {n} 대장님! 화면을 캡처해서 가족에게 자랑해 봐! 🎉`);
+  say(`정말 대단해, {n아}! 화면을 캡처해서 가족에게 자랑해 봐! 🎉`);
   setCtrls(btn('pill', '🗺 지도로', ()=>openMap()));
 }
 
@@ -507,7 +507,7 @@ function startMsg(){
   document.title = $('startTitle').textContent;
   if (DIV_OPEN) $('startSub').textContent = '곱셈·나눗셈·분수·들이와 무게 바다의 섬을 하나씩 탐험하며 3학년 수학을 정복해요';
   const cur = currentIsland(), started = SEAD().list.some(n=>Store.isl(n).lesson);
-  $('startMsg').innerHTML = `<b>${NM()}</b> 대장님, ${started ? `오늘은 <b>${SEAD().name} ${dayOf(cur)}일차 ${ISL[cur].name}</b>을 탐험해요!` : `하루에 섬 하나씩, ${openList().length}일 동안 탐험해요!`}<br>
+  $('startMsg').innerHTML = `<b>${putName('{n아}')}</b>, ${started ? `오늘은 <b>${SEAD().name} ${dayOf(cur)}일차 ${ISL[cur].name}</b>을 탐험하자!` : `하루에 섬 하나씩, ${openList().length}일 동안 탐험하자!`}<br>
     <span style="font-size:17px">부모님 Tip · 원리 장면에서는 상단 💬 버튼의 질문으로 대화해 주세요. 학습 기록은 지도 화면의 🔒 부모님 버튼에서 비밀번호로 열어요.</span>`;
 }
 startMsg();

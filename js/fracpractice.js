@@ -944,7 +944,7 @@ function fracPhase(n, key){
 const FRAC_APPLY_NAME = {wp:'📖 문장제', blank:'🔍 빈칸 추리', cards:'🃏 숫자카드', est:'📏 수직선'};
 function fracApplyDone(key, onDone){
   FQ_LOCK = false; Store.mark(6, key); SFX.fanfare(); confetti(30, 1220);
-  fsay(`<b>${FRAC_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n} 대장님!`, 'praise');
+  fsay(`<b>${FRAC_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n아}!`, 'praise');
   setCtrls(btn('pill nudge', '다음 활동 ▶', ()=>{ setCtrls(); onDone && onDone(); }));
 }
 function fracApplyStart(){ const sg = ++SG, alive = () => sg === SG; clearTimers(); setCtrls(); const B = fracBoard(); return {alive, B}; }

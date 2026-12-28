@@ -33,7 +33,7 @@ const L1 = {
   ],
   steps: [
   async()=>{
-    say(`{n} 대장님, 곱셈 바다 탐험 시작! 첫 섬은 <b>점프 섬</b>이야. 사탕이 한 봉지에 <b>3개씩</b>, <b>4봉지</b> 있어. 모두 몇 개일까?`);
+    say(`{n아}, 곱셈 바다 탐험 시작! 첫 섬은 <b>점프 섬</b>이야. 사탕이 한 봉지에 <b>3개씩</b>, <b>4봉지</b> 있어. 모두 몇 개일까?`);
     const t = mk('title ws', 30, 112, '사탕 봉지 <b class=r>4개</b> · 봉지마다 <b class=r>3개</b>', 'ttl'); t.style.width = '740px'; await showEl(t);
     const bags = [0,1,2,3].map(i=>{ const b = mk('bag ws', 92+i*160, 220, '', 'bag'+i); b.style.opacity = 0; return b; });
     await popIn(bags, 90, 300);
@@ -383,7 +383,7 @@ const L4 = {
   ],
   steps: [
   async()=>{
-    say(`{n} 대장님, 화산섬 보물 동굴에 도착했어! 보석이 <b>한 상자에 39개씩</b>, 상자가 <b>27개</b> 있대. 보석은 모두 몇 개일까?`);
+    say(`{n아}, 화산섬 보물 동굴에 도착했어! 보석이 <b>한 상자에 39개씩</b>, 상자가 <b>27개</b> 있대. 보석은 모두 몇 개일까?`);
     const t = mk('title ws', 30, 112, '보석 상자 <b class=r>27개</b> · 상자마다 보석 <b class=r>39개</b>', 'ttl'); t.style.width='740px'; await showEl(t);
     const bx = [];
     for (let i=0;i<27;i++) bx.push(css(mk('box ws', 76+(i%9)*72, 190+Math.floor(i/9)*82, '<span>💎</span>39', 'box'+i), {opacity:0}));
@@ -567,7 +567,7 @@ const L4 = {
     await writeCarry('k4', 3, LY.ac, '1', true);
   },
   async()=>{
-    say(`천의 자리: 받아올린 <b class=r>1</b>을 그대로 내려 써요. <b>39 × 27 = <span class=s>1053</span></b>! {n} 대장님 최고! 🎉`);
+    say(`천의 자리: 받아올린 <b class=r>1</b>을 그대로 내려 써요. <b>39 × 27 = <span class=s>1053</span></b>! {n이} 최고! 🎉`);
     hl(['k4'], 's');
     await wait(300);
     await writeDigit('sp3', 3, LY.S, '1', 's');
@@ -617,7 +617,7 @@ const L5 = {
   ],
   steps: [
   async()=>{
-    say(`<b>훈련 섬</b>에 온 걸 환영해, {n} 대장님! 이제 <b>공책에 직접</b> 푸는 연습을 할 거야. 먼저 공책에 쓰는 순서를 볼까?`);
+    say(`<b>훈련 섬</b>에 온 걸 환영해, {n아}! 이제 <b>공책에 직접</b> 푸는 연습을 할 거야. 먼저 공책에 쓰는 순서를 볼까?`);
     await showEl($('chkT'));
   },
   async()=>{

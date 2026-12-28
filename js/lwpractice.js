@@ -533,7 +533,7 @@ const LW_APPLY_NAME = {wp:'📖 문장제', blank:'🔍 빈칸 추리', pour:'�
 function lwApplyStart(){ const sg = ++SG, alive = () => sg === SG; clearTimers(); setCtrls(); return {alive, B:lwBoard()}; }
 function lwApplyDone(key, onDone){
   FQ_LOCK = false; Store.mark(6, key); SFX.fanfare(); confetti(30, 1220);
-  fsay(`<b>${LW_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n} 대장님!`, 'praise');
+  fsay(`<b>${LW_APPLY_NAME[key]}</b> 완료! 끝까지 해냈어, {n아}!`, 'praise');
   setCtrls(btn('pill nudge', '다음 활동 ▶', ()=>{ setCtrls(); onDone && onDone(); }));
 }
 async function lwWordProblems(onDone){
