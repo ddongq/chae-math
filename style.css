@@ -50,6 +50,10 @@ body:not(.lesson-mode) .lt{display:none}
 #parrot{position:absolute;left:0;top:0;width:120px;height:130px}
 #parrot img{position:absolute;left:-10px;top:-12px;width:140px;height:140px;transform-origin:50% 100%}
 #parrot.talk img{animation:talk .6s ease-in-out 2}
+/* 섬 안: 문제·루퍼드 말·다음 단추를 위로, 그림 판은 그 아래로 (말풍선을 숨긴 연습문제 .pq는 그대로) */
+#stage.up:not(:has(#bottom.pq)) #bottom{top:76px}
+#stage.up:not(:has(#bottom.pq)) :is(#screen,#fx,#ov){top:137px}
+#stage.up #tip{top:212px}
 @keyframes talk{0%,100%{transform:rotate(0)}50%{transform:rotate(-2deg) translateY(-2px)}}
 @keyframes bob{50%{transform:translateY(-8px) rotate(-4deg)}}
 #pname{position:absolute;left:60px;top:110px;transform:translateX(-50%);font-size:15px;font-weight:800;color:#fff;background:#8A4B12;border-radius:10px;padding:1px 10px;white-space:nowrap}

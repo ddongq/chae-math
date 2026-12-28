@@ -472,7 +472,7 @@ FRAC_LESSON[3] = [
   async c => {
     c.cap('1/4 조각을 하나씩 피자 판에 담아요');
     const P = FracScene.Pizzas(c.svg, 2, 4, {x:60, y:280, w:620, size:230}); await P.cutAll(); if (!c.alive()) return;
-    fsay('피자 판에 <b>1/4 조각</b>을 하나씩 담아 보자. 아래 버튼을 눌러 봐!', 'cheer');
+    fsay('피자 판에 <b>1/4 조각</b>을 하나씩 담아 보자. <b>한 조각 담기</b>를 눌러 봐!', 'cheer');
     for (let k=1; k<=5; k++){
       await fnext(c.alive, k === 5 ? '🍕 한 조각 더!' : '🍕 한 조각 담기'); if (!c.alive()) return;
       P.fill(k); SFX.tap();

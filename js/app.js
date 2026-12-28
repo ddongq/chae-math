@@ -111,7 +111,7 @@ const currentIsland = () => { const L = openList(); for (const n of L) if (!Stor
 const dayOf = n => SEAD().list.indexOf(n) + 1;
 
 function resetScreen(){
-  SG++; abortAll(); clearTimers(); closeLesson(); setQ(''); if (typeof lwInkOff === 'function') lwInkOff(); $('bottom').classList.remove('pq'); if (typeof FQ_LOCK !== 'undefined'){ FQ_LOCK = false; FQUIET = false; FQNO = 0; }
+  SG++; abortAll(); clearTimers(); closeLesson(); setQ(''); if (typeof lwInkOff === 'function') lwInkOff(); $('bottom').classList.remove('pq'); stage.classList.remove('up'); if (typeof FQ_LOCK !== 'undefined'){ FQ_LOCK = false; FQUIET = false; FQNO = 0; }
   screenEl.innerHTML = ''; fx.innerHTML = ''; ovEl.innerHTML = '';
   KEYPAD = null; $('bottom').classList.remove('wide'); $('tabs').className = ''; $('tabs').innerHTML = '';
   $('ctrls').innerHTML = '';
@@ -173,7 +173,7 @@ function islandHeader(n, key){
   });
 }
 function openPhase(n, key){
-  resetScreen();
+  resetScreen(); stage.classList.add('up');   // 섬 안에서는 루퍼드 말풍선이 그림 판 위에
   islandHeader(n, key);
   if (Store.sea === 'div' && key !== 'treasure') return divPhase(n, key);
   if (Store.sea === 'frac' && key !== 'treasure') return fracPhase(n, key);
