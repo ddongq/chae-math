@@ -527,3 +527,26 @@ body.paper{background-image:var(--paper),radial-gradient(circle at 80% 0%,rgba(2
 .frhead .fno{flex:none;width:46px;margin-right:0}
 .frhead .fqt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .frhead .fhs{padding-left:46px}
+
+/* ---------- 들이·무게 바다 (2026-12-28) ---------- */
+/* 단위 입력판: [큰 칸] L [작은 칸] mL */
+.fpad.lwpad .fdisp{display:flex;align-items:center;justify-content:center;gap:8px}
+.fpad.lwpad:not(.mini) .fcell{position:static;height:92px;line-height:84px;font-size:50px}
+.fpad.lwpad .lww,.fpad.lwpad .ub{display:none}
+.fpad.lwpad .lws{width:250px}
+.fpad.lwpad.both .lww{display:block;width:84px}
+.fpad.lwpad.both .ub{display:block}
+.fpad.lwpad.both .lws{width:150px}
+.fpad.lwpad .fcell .ph{font-size:20px}
+.fpad.lwpad .lwu{font-size:28px;font-weight:900;color:var(--brown)}
+.fpad.lwpad .lwu:empty{display:none}
+/* 계산 연습: 그림 판 위에 손으로 쓰는 펜 */
+.frscene.pq canvas{top:76px}
+.frscene.pq .ptools{top:92px}
+.freq .lwbig{font-size:46px;font-weight:900;color:var(--ink);text-align:center;line-height:1.3}
+.lwmoves{position:absolute;left:60px;right:60px;bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;z-index:3}
+.lwmoves .pill{height:52px;font-size:20px;min-width:0;padding:0 8px}
+/* 시험지: 단위 칸 세로셈 */
+.lwv{margin:10px auto 0;border-collapse:collapse;font-size:32px;font-weight:900;font-variant-numeric:tabular-nums}
+.lwv td{padding:3px 12px;text-align:right}.lwv small{font-size:22px;color:var(--brown)}
+.lwv .lwbar td{border-top:4px solid var(--ink);padding-top:10px}
